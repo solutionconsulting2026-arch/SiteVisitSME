@@ -365,7 +365,8 @@ export function ReportDocument({
 export async function generateSiteVisitPdfBlob(
   draft: SiteVisitDraft,
   context: SiteVisitContext,
-  reportId: string
+  reportId: string,
+  photoMaxDim = 1000
 ): Promise<Blob> {
   const pdfPhotos: PdfPhotoItem[] = [];
   for (const ph of draft.photos) {
@@ -373,7 +374,7 @@ export async function generateSiteVisitPdfBlob(
       (ph.annotatedBlobKey ? await loadPhotoBlob(ph.annotatedBlobKey) : undefined) ||
       (await loadPhotoBlob(ph.blobKey));
     if (!blob) continue;
-    const dataUrl = await downscaleForPdf(blob, 1000);
+    const dataUrl = await downscaleForPdf(blob, photoMaxDim);
     const gps =
       ph.geo?.lat !== undefined && ph.geo?.lng !== undefined
         ? `${ph.geo.lat.toFixed(4)}, ${ph.geo.lng.toFixed(4)}`

@@ -11,6 +11,8 @@ import { loadPhotoBlob } from './blobStore';
 import { getLeadId, photoUploadItems, syncSiteVisitToCrm } from '../lib/crmLead';
 import { useVisitStore } from './visitStore';
 
+const CRM_MAX_BYTES = 4 * 1024 * 1024;
+
 let retryTimer: number | null = null;
 let retryAttempt = 0;
 
@@ -74,13 +76,21 @@ export async function processSubmissionQueue(): Promise<boolean> {
           (ph.annotatedBlobKey ? await loadPhotoBlob(ph.annotatedBlobKey) : undefined) ||
           (await loadPhotoBlob(ph.blobKey))
         ),
+        // Site Visit Report last, so it lands after the photos and just before the status update.
         {
           key: 'report',
-          fileName: `SiteVisit_${draft.appRef}_Report.pdf`,
+          fileName: `Site_Visit_Report_${draft.appRef}.pdf`,
           load: async () => {
-            if (pdfBlob.size <= 4 * 1024 * 1024) return pdfBlob;
-            console.warn('[crm] report PDF is over 4 MB; not uploaded to the lead');
-            return undefined;
+            // The CRM upload limit is 4 MB: rebuild with smaller photos until it fits.
+            let report = pdfBlob;
+            for (const dim of [700, 450, 300]) {
+              if (report.size <= CRM_MAX_BYTES) break;
+              report = await generateSiteVisitPdfBlob(draft, context, reportRes.reportId, dim);
+            }
+            if (report.size > CRM_MAX_BYTES) {
+              throw new Error('Site Visit Report is over 4 MB even with reduced photos');
+            }
+            return report;
           },
         },
       ];

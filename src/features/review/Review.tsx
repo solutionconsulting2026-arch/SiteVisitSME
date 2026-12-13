@@ -56,8 +56,10 @@ export function Review() {
             <h1 className="text-28 font-bold text-ink">Site visit submitted</h1>
             {crmSync?.statusUpdated ? (
               <p className="text-14 text-muted" data-testid="crm-result">
-                CRM lead <strong>#{crmSync.leadId}</strong>: {crmSync.uploaded.length} document(s)
-                uploaded and status moved to the next stage
+                CRM lead <strong>#{crmSync.leadId}</strong>:{' '}
+                {crmSync.uploaded.includes('report') ? 'Site Visit Report (PDF) and ' : ''}
+                {crmSync.uploaded.filter((k) => k.startsWith('photo:')).length} photo(s) uploaded;
+                status moved to the next stage
               </p>
             ) : (
               <p className="text-14 text-muted">
