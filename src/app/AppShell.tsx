@@ -1,40 +1,23 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
-import {
-  AlertTriangle,
-  Check,
-  Cloud,
-  CloudOff,
-  Eye,
-  FileCheck2,
-  Globe,
-  RefreshCw,
-  Shield,
-  Sun,
-} from 'lucide-react';
+import { AlertTriangle, Check, Cloud, CloudOff, RefreshCw } from 'lucide-react';
 import { theme } from '../theme';
 import { svApi } from '../lib/api';
-import { flqResult, overallCompletionPct, sectionStatus } from '../lib/svRules';
-import { formatRM } from '../lib/format';
+import { overallCompletionPct, sectionStatus } from '../lib/svRules';
+import { getLeadId } from '../lib/crmLead';
 import { processSubmissionQueue } from '../store/queue';
 import { useVisitStore } from '../store/visitStore';
 import type { SectionId } from '../types/sv';
-import { Badge } from '../components/Badge';
 import { Button } from '../components/Button';
-import { ProgressRing } from '../components/ProgressRing';
 import { SheetModal } from '../components/SheetModal';
 import { ToastContainer } from '../components/Toast';
-import { Customer360Content, Customer360Sheet } from '../features/home/Customer360Sheet';
 
 export const CHECKLIST_SECTIONS: { id: SectionId; path: string; label: string }[] = [
-  { id: 'details', path: '/sv/details', label: '1. Visit details' },
-  { id: 'locations', path: '/sv/locations', label: '2. Locations' },
-  { id: 'photos', path: '/sv/photos', label: '3. Photos & annotation' },
-  { id: 'flq', path: '/sv/flq', label: '4. Forced Labour (FLQ)' },
-  { id: 'queries', path: '/sv/queries', label: '5. Queries & covenants' },
-  { id: 'recommend', path: '/sv/recommend', label: '6. Recommendation' },
-  { id: 'review', path: '/sv/review', label: '7. Review & submit' },
+  { id: 'locations', path: '/sv/locations', label: '1. Business & locations' },
+  { id: 'photos', path: '/sv/photos', label: '2. Site photos' },
+  { id: 'flq', path: '/sv/flq', label: '3. Forced Labour (FLQ)' },
+  { id: 'queries', path: '/sv/queries', label: '4. Queries & covenants' },
+  { id: 'review', path: '/sv/review', label: '5. Review & submit' },
 ];
 
 interface AppShellProps {
@@ -48,14 +31,11 @@ export function AppShell({
   showWorkspaceRails = true,
   stickyBar,
 }: AppShellProps) {
-  const { i18n } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
 
   const context = useVisitStore((s) => s.context);
   const draft = useVisitStore((s) => s.draft);
-  const highContrast = useVisitStore((s) => s.highContrast);
-  const toggleHighContrast = useVisitStore((s) => s.toggleHighContrast);
   const forceOffline = useVisitStore((s) => s.forceOffline);
   const lastSavedAt = useVisitStore((s) => s.lastSavedAt);
   const setLastSavedAt = useVisitStore((s) => s.setLastSavedAt);
@@ -64,7 +44,6 @@ export function AppShell({
   const [online, setOnline] = useState(
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
-  const [snapOpen, setSnapOpen] = useState(false);
   const [idleWarnOpen, setIdleWarnOpen] = useState(false);
   const [idleSecLeft, setIdleSecLeft] = useState(60);
   const idleRef = useRef<number | null>(null);
@@ -168,51 +147,50 @@ export function AppShell({
   }, [idleWarnOpen, clearAllLocalData, navigate]);
 
   const completionPct = draft && context ? overallCompletionPct(draft, context) : 0;
-  const flq = draft ? flqResult(draft.flq) : { status: 'GREEN' as const, reasons: [] };
+  const leadId = getLeadId();
 
   return (
     <div className="min-h-[100dvh] flex flex-col bg-bg text-ink">
-      {/* Persistent Bank Internal · Confidential Strip */}
-      <div className="bg-headerbar text-white px-4 py-1.5 text-12 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 font-medium">
-          <Shield className="h-3.5 w-3.5 text-primary-soft shrink-0" aria-hidden="true" />
-          <span>{theme.brand.confidentialLabel}</span>
-        </div>
-        {lastSavedAt && (
-          <span className="text-[11px] text-white/80 tabular-nums">
-            Saved ·{' '}
-            {new Date(lastSavedAt).toLocaleTimeString('en-GB', {
-              hour: '2-digit',
-              minute: '2-digit',
-            })}
-          </span>
-        )}
+      {/* RHB corporate accent bar */}
+      <div className="h-1 w-full flex" aria-hidden="true">
+        <div className="h-full flex-1 bg-primary" />
+        <div className="h-full w-16 shrink-0 bg-accent" />
       </div>
 
-      {/* Main Header */}
-      <header className="sticky top-0 z-30 border-b border-line bg-headerbar text-white">
-        <div className="mx-auto flex h-14 max-w-[1400px] items-center justify-between gap-2 px-4 sm:px-6">
+      <header className="sticky top-0 z-30 border-b border-line bg-surface">
+        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-3 px-4 sm:px-6">
           <Link
             to="/sv"
-            className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            <span className="inline-flex items-center rounded border border-dashed border-white/40 px-2 py-0.5 text-12 font-semibold text-white/90">
-              {theme.brand.name}
-            </span>
-            <span className="text-14 sm:text-16 font-semibold tracking-tight">
+            <img
+              src={theme.brand.logoSrc}
+              alt={theme.brand.logoAlt}
+              className="h-7 sm:h-8 w-auto object-contain"
+            />
+            <span className="h-5 w-px bg-line" aria-hidden="true" />
+            <span className="text-14 sm:text-16 font-semibold text-ink tracking-tight">
               {theme.brand.portalTitle}
             </span>
           </Link>
 
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            {/* Offline / Online / Syncing pill */}
+          <div className="flex items-center gap-2">
+            {lastSavedAt && (
+              <span className="hidden sm:inline text-12 text-muted tabular-nums">
+                Saved{' '}
+                {new Date(lastSavedAt).toLocaleTimeString('en-GB', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+              </span>
+            )}
             <div
               role="status"
               className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-12 font-medium ${
                 isSyncing
                   ? 'bg-primary text-white'
                   : effectiveOnline
-                    ? 'bg-white/10 text-white'
+                    ? 'bg-primary-soft text-primary'
                     : 'bg-warning text-white'
               }`}
             >
@@ -228,67 +206,27 @@ export function AppShell({
                 {queuedCount > 0 ? ` (${queuedCount})` : ''}
               </span>
             </div>
-
-            {context && (
-              <button
-                type="button"
-                onClick={() => setSnapOpen(true)}
-                aria-label="Open Customer 360 Snapshot"
-                className="min-h-[48px] min-w-[48px] lg:hidden inline-flex items-center justify-center rounded-card text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              >
-                <Eye className="h-5 w-5" aria-hidden="true" />
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={toggleHighContrast}
-              aria-pressed={highContrast}
-              aria-label="Toggle high-contrast sunlight mode"
-              title="High-contrast mode"
-              className={`min-h-[48px] min-w-[48px] inline-flex items-center justify-center rounded-card hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                highContrast ? 'bg-primary text-white' : 'text-white/90'
-              }`}
-            >
-              <Sun className="h-5 w-5" aria-hidden="true" />
-            </button>
-
-            <div className="hidden sm:flex items-center gap-1 rounded-card border border-white/20 px-2 min-h-[40px]">
-              <Globe className="h-3.5 w-3.5 text-white/75" aria-hidden="true" />
-              <label htmlFor="sv-lang" className="sr-only">
-                Language
-              </label>
-              <select
-                id="sv-lang"
-                value={i18n.language}
-                onChange={(e) => i18n.changeLanguage(e.target.value)}
-                className="bg-transparent text-12 font-medium text-white focus:outline-none cursor-pointer"
-              >
-                <option value="en" className="text-ink">
-                  EN
-                </option>
-                <option value="ms" className="text-ink">
-                  BM
-                </option>
-                <option value="zh" className="text-ink">
-                  中文
-                </option>
-              </select>
-            </div>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
       <main
-        className={`flex-1 mx-auto w-full max-w-[1400px] px-4 py-5 sm:px-6 sm:py-6 ${
+        className={`flex-1 mx-auto w-full max-w-[1200px] px-4 py-5 sm:px-6 sm:py-6 ${
           stickyBar ? 'pb-28 sm:pb-8' : ''
         }`}
       >
         {showWorkspaceRails && context && draft ? (
-          <div className="grid grid-cols-1 sm:grid-cols-[260px_1fr] lg:grid-cols-[260px_minmax(0,720px)_320px] gap-6 items-start justify-center">
+          <div className="grid grid-cols-1 sm:grid-cols-[260px_minmax(0,760px)] gap-6 items-start justify-center">
             {/* Tablet & Desktop Left Checklist Rail */}
             <aside className="hidden sm:block sticky top-20 rounded-card border border-line bg-surface p-3.5 space-y-2">
+              <div className="px-2 pb-3 border-b border-line space-y-0.5">
+                <p className="text-14 font-semibold text-ink leading-snug">{context.companyName}</p>
+                <p className="text-12 text-muted tabular-nums">
+                  {context.appRef}
+                  {leadId ? ` · CRM lead #${leadId}` : ''}
+                </p>
+              </div>
               <div className="flex items-center justify-between px-2 pb-2 border-b border-line">
                 <span className="text-12 font-semibold uppercase tracking-wide text-muted">
                   Checklist
@@ -340,38 +278,6 @@ export function AppShell({
             {/* Center Form Column */}
             <div className="min-w-0 w-full">{children}</div>
 
-            {/* Desktop Sticky Context Rail (>= 1024px) */}
-            <aside className="hidden lg:block sticky top-20 space-y-4">
-              <div className="rounded-card border border-line bg-surface p-4 flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-12 text-muted">Completion</p>
-                  <p className="text-14 font-semibold text-ink">{context.appRef}</p>
-                  <div className="mt-1.5 flex items-center gap-1.5">
-                    <Badge
-                      tone={
-                        flq.status === 'RED'
-                          ? 'danger'
-                          : flq.status === 'AMBER'
-                            ? 'warning'
-                            : 'success'
-                      }
-                    >
-                      FLQ: {flq.status}
-                    </Badge>
-                    <Badge tone="neutral">{formatRM(context.aip.amount)}</Badge>
-                  </div>
-                </div>
-                <ProgressRing pct={completionPct} />
-              </div>
-
-              <div className="rounded-card border border-line bg-surface p-4 space-y-3">
-                <div className="flex items-center gap-1.5 text-12 font-semibold uppercase tracking-wide text-muted">
-                  <FileCheck2 className="h-4 w-4 text-primary" aria-hidden="true" />
-                  <span>Customer 360</span>
-                </div>
-                <Customer360Content context={context} />
-              </div>
-            </aside>
           </div>
         ) : (
           <div>{children}</div>
@@ -379,14 +285,6 @@ export function AppShell({
       </main>
 
       {stickyBar}
-
-      {context && (
-        <Customer360Sheet
-          open={snapOpen}
-          onClose={() => setSnapOpen(false)}
-          context={context}
-        />
-      )}
 
       <SheetModal
         open={idleWarnOpen}

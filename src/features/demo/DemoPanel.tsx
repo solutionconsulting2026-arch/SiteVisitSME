@@ -139,6 +139,10 @@ export function DemoPanel() {
         },
         locations: [sampleLoc],
         photos,
+        photoComments: {
+          [`${locId}:EXTERIOR`]: 'Company signage and entrance match the declared operating address.',
+          [`${locId}:INTERIOR`]: 'Active processing and packing line; stock neatly organised.',
+        },
         flq: flqState,
         queries: context.perfios.queries.map((q) => ({
           id: q.id,
@@ -166,7 +170,7 @@ export function DemoPanel() {
       setOpen(false);
       addToast({
         title: 'Sample site visit filled',
-        message: 'All sections & required photos populated. You can annotate or sign & submit.',
+        message: 'All sections filled. Review and submit when ready.',
         tone: 'success',
       });
     } finally {

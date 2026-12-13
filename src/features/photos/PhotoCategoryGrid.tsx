@@ -4,15 +4,12 @@ import {
   ArrowLeft,
   ArrowRight,
   Camera,
-  Eye,
   MoreVertical,
   Pencil,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { blobToDataUrl, processCapturedPhoto } from '../../lib/image';
-import { PHOTO_CATEGORY_LABELS, photoMinimums } from '../../lib/svRules';
-import { createSamplePhotoBlob } from '../../mocks/sample-photos/samplePhotos';
+import { PHOTO_CATEGORY_LABELS } from '../../lib/svRules';
 import { deletePhotoBlob, loadPhotoBlob, savePhotoBlob } from '../../store/blobStore';
 import { useVisitStore } from '../../store/visitStore';
 import type { PhotoCategory, PhotoPin, SiteVisitPhoto } from '../../types/sv';
@@ -24,14 +21,7 @@ import { SheetModal } from '../../components/SheetModal';
 import { StickyBar } from '../../components/StickyBar';
 import { AnnotationEditor } from './AnnotationEditor';
 
-const CATEGORIES: PhotoCategory[] = [
-  'EXTERIOR',
-  'INTERIOR',
-  'STOCK',
-  'MACHINERY',
-  'WORKERS',
-  'OTHER',
-];
+const CATEGORIES: PhotoCategory[] = ['EXTERIOR', 'INTERIOR', 'STOCK', 'OTHER'];
 
 function PhotoThumbnail({
   photo,
@@ -97,12 +87,12 @@ export function PhotoCategoryGrid() {
   const addPhoto = useVisitStore((s) => s.addPhoto);
   const updatePhoto = useVisitStore((s) => s.updatePhoto);
   const removePhoto = useVisitStore((s) => s.removePhoto);
+  const setPhotoComment = useVisitStore((s) => s.setPhotoComment);
   const addToast = useVisitStore((s) => s.addToast);
 
   const [selectedLocId, setSelectedLocId] = useState<string>(draft?.locations[0]?.id || '');
   const [editingPhoto, setEditingPhoto] = useState<SiteVisitPhoto | null>(null);
   const [menuPhoto, setMenuPhoto] = useState<SiteVisitPhoto | null>(null);
-  const [originalPreviewUrl, setOriginalPreviewUrl] = useState<string | null>(null);
   const [staleFileQueue, setStaleFileQueue] = useState<{
     file: File;
     category: PhotoCategory;
@@ -130,7 +120,6 @@ export function PhotoCategoryGrid() {
     );
   }
 
-  const mins = photoMinimums(activeLocation, context, draft.flq);
   const locPhotos = draft.photos.filter((p) => p.locationId === activeLocation.id);
 
   const saveProcessed = async (
@@ -172,21 +161,6 @@ export function PhotoCategoryGrid() {
     }
   };
 
-  const handleDemoPhoto = async (category: PhotoCategory) => {
-    const blob = await createSamplePhotoBlob(
-      PHOTO_CATEGORY_LABELS[category],
-      `${context.companyName}`
-    );
-    const file = new File([blob], `${category.toLowerCase()}.jpg`, { type: 'image/jpeg' });
-    const processed = await processCapturedPhoto(file, {
-      appRef: context.appRef,
-      rmId: context.rm.id,
-      checkInAt: draft.checkIn?.at,
-      fallbackGeo: activeLocation.geo || draft.checkIn,
-    });
-    await saveProcessed(category, processed);
-  };
-
   return (
     <AppShell
       stickyBar={
@@ -204,9 +178,10 @@ export function PhotoCategoryGrid() {
     >
       <div className="space-y-5">
         <div>
-          <h1 className="text-22 font-semibold text-ink">3. Photos &amp; annotation</h1>
+          <h1 className="text-22 font-semibold text-ink">2. Site photos</h1>
           <p className="text-14 text-muted">
-            Capture required photos per location. Tap any photo to annotate with pins, arrows, or blur.
+            Capture or upload photos by category (at least 1 per location). Tap a photo to draw or
+            add arrows; add a comment for each category.
           </p>
         </div>
 
@@ -232,8 +207,8 @@ export function PhotoCategoryGrid() {
         <div className="space-y-4">
           {CATEGORIES.map((cat) => {
             const catPhotos = locPhotos.filter((p) => p.category === cat);
-            const min = mins[cat];
-            const met = catPhotos.length >= min;
+            const commentKey = `${activeLocation.id}:${cat}`;
+            const comment = draft.photoComments?.[commentKey] || '';
 
             return (
               <section
@@ -241,17 +216,11 @@ export function PhotoCategoryGrid() {
                 className="rounded-card border border-line bg-surface p-4 sm:p-5 space-y-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h2 className="text-16 font-semibold text-ink">
-                      {PHOTO_CATEGORY_LABELS[cat]}
-                    </h2>
-                    {min > 0 && (
-                      <p className="text-12 text-muted">Minimum {min} required</p>
-                    )}
-                  </div>
-                  <Badge tone={min === 0 ? 'neutral' : met ? 'success' : 'warning'}>
-                    {catPhotos.length}
-                    {min > 0 ? ` / ${min}` : ''} photo{catPhotos.length === 1 ? '' : 's'}
+                  <h2 className="text-16 font-semibold text-ink">
+                    {PHOTO_CATEGORY_LABELS[cat]}
+                  </h2>
+                  <Badge tone={catPhotos.length > 0 ? 'success' : 'neutral'}>
+                    {catPhotos.length} photo{catPhotos.length === 1 ? '' : 's'}
                   </Badge>
                 </div>
 
@@ -283,11 +252,15 @@ export function PhotoCategoryGrid() {
                   </label>
                 </div>
 
-                {import.meta.env.VITE_DEMO_MODE === 'true' && (
-                  <Button variant="ghost" size="sm" onClick={() => handleDemoPhoto(cat)}>
-                    <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
-                    Add sample {PHOTO_CATEGORY_LABELS[cat].toLowerCase()}
-                  </Button>
+                {(catPhotos.length > 0 || comment) && (
+                  <input
+                    type="text"
+                    aria-label={`Comment for ${PHOTO_CATEGORY_LABELS[cat]}`}
+                    value={comment}
+                    onChange={(e) => setPhotoComment(commentKey, e.target.value)}
+                    placeholder="Comment on this category (optional)"
+                    className={inputBaseClass}
+                  />
                 )}
               </section>
             );
@@ -337,21 +310,6 @@ export function PhotoCategoryGrid() {
               Annotate photo
             </Button>
 
-            <Button
-              fullWidth
-              variant="outline"
-              onClick={async () => {
-                const orig = await loadPhotoBlob(`orig-${menuPhoto.blobKey}`);
-                if (orig) {
-                  setOriginalPreviewUrl(await blobToDataUrl(orig));
-                }
-                setMenuPhoto(null);
-              }}
-            >
-              <Eye className="h-4 w-4" aria-hidden="true" />
-              View original (unwatermarked)
-            </Button>
-
             <Field id="move-cat" label="Move to category">
               <select
                 id="move-cat"
@@ -386,17 +344,6 @@ export function PhotoCategoryGrid() {
               Delete photo
             </Button>
           </div>
-        )}
-      </SheetModal>
-
-      {/* Original Photo Viewer */}
-      <SheetModal
-        open={!!originalPreviewUrl}
-        onClose={() => setOriginalPreviewUrl(null)}
-        title="Original photo"
-      >
-        {originalPreviewUrl && (
-          <img src={originalPreviewUrl} alt="Original capture" className="w-full rounded-card" />
         )}
       </SheetModal>
 

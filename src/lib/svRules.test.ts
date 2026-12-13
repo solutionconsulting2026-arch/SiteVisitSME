@@ -25,37 +25,42 @@ describe('svRules & geo', () => {
     expect(isWithin(a, far, 500)).toBe(false);
   });
 
-  it('enforces conditional photo minimums for machinery and workers area', () => {
-    const vortexCtx = CONTEXT_FIXTURES['APP-2026-01802'];
-    const draft = createDraftFromContext(vortexCtx);
+  it('validates the BRD-scoped sections and allows submit once complete', () => {
+    const ctx = CONTEXT_FIXTURES['APP-2026-01801'];
+    const draft = createDraftFromContext(ctx);
+    expect(sectionStatus('locations', draft, ctx)).toBe('NOT_STARTED');
+    expect(canSubmit(draft, ctx).ok).toBe(false);
+
     const loc = {
       id: 'loc-1',
-      address: vortexCtx.declared.operatingAddress,
+      address: ctx.declared.operatingAddress,
       source: 'OPERATING' as const,
-      types: ['Warehouse'],
-      ownership: 'OWNED' as const,
+      types: ['Main operating office'],
+      ownership: 'OTHER' as const,
       condition: 'GOOD' as const,
       signage: true,
       licence: true,
       stock: 'ADEQUATE' as const,
     };
+    draft.details.natureOfBusiness = 'Organic food processing and packing for retail distribution.';
+    draft.locations = [loc];
+    expect(sectionStatus('locations', draft, ctx)).toBe('DONE');
+    expect(sectionStatus('photos', draft, ctx)).toBe('NOT_STARTED');
 
-    const mins = photoMinimums(loc, vortexCtx, { foreignWorkers: 20 });
-    expect(mins.EXTERIOR).toBe(2);
-    expect(mins.INTERIOR).toBe(2);
-    expect(mins.STOCK).toBe(1);
-    expect(mins.MACHINERY).toBe(1); // equipment purpose
-    expect(mins.WORKERS).toBe(1); // foreignWorkers > 0
+    draft.photos = [
+      { id: 'p1', locationId: 'loc-1', category: 'EXTERIOR', blobKey: 'k', takenAt: '2026-12-01T00:00:00Z', pins: [] },
+    ];
+    expect(sectionStatus('photos', draft, ctx)).toBe('DONE');
+    expect(photoMinimums(loc, ctx, draft.flq).EXTERIOR).toBe(1);
 
-    const noStockNoForeign = photoMinimums(
-      { ...loc, stock: 'NONE' },
-      { financingPurpose: 'Working capital' },
-      { foreignWorkers: 0 }
+    (['flq_1', 'flq_2', 'flq_3', 'flq_4', 'flq_5', 'flq_6', 'flq_7', 'flq_8', 'flq_9', 'flq_10'] as const).forEach(
+      (k) => {
+        draft.flq.answers[k] = { value: 'YES' };
+      }
     );
-    expect(noStockNoForeign.STOCK).toBe(0);
-    expect(noStockNoForeign.MACHINERY).toBe(0);
-    expect(noStockNoForeign.WORKERS).toBe(0);
-    expect(sectionStatus('details', draft, vortexCtx)).toBe('NOT_STARTED');
+    draft.covenants = (ctx.covenants || []).map((c) => ({ id: c.id, status: 'COMPLIED' as const, remarks: '' }));
+    // Bank statement queries are optional
+    expect(canSubmit(draft, ctx)).toEqual({ ok: true, errors: [] });
   });
 
   it('scores FLQ Green / Amber / Red and auto-suggests site risk', () => {
@@ -91,9 +96,6 @@ describe('svRules & geo', () => {
 
     const ctx = CONTEXT_FIXTURES['APP-2026-01801'];
     const draft = createDraftFromContext(ctx);
-    const check = canSubmit(draft, ctx);
-    expect(check.ok).toBe(false);
-    expect(check.errors.length).toBeGreaterThan(0);
 
     const mapping = buildCrestMapping(draft, ctx);
     expect(mapping.APP_REF).toBe('APP-2026-01801');

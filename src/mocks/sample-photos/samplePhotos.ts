@@ -5,7 +5,7 @@
 export async function createSamplePhotoBlob(
   title: string,
   subtitle: string,
-  accentHex = '#C2185B'
+  accentHex = '#0057A8'
 ): Promise<Blob> {
   if (typeof document !== 'undefined') {
     try {
@@ -38,7 +38,7 @@ export async function createSamplePhotoBlob(
         ctx.strokeStyle = '#626873';
         ctx.lineWidth = 3;
         ctx.strokeRect(120, 240, 720, 260);
-        ctx.fillStyle = '#FBE9F0';
+        ctx.fillStyle = '#E6F0FA';
         ctx.fillRect(140, 260, 200, 140);
         ctx.fillRect(370, 260, 200, 140);
         ctx.fillRect(600, 260, 220, 220);

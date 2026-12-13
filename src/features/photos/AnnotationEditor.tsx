@@ -22,7 +22,7 @@ import { inputBaseClass } from '../../components/Field';
 
 type ToolType = 'PIN' | 'ARROW' | 'PEN' | 'RECT' | 'TEXT' | 'BLUR';
 
-const COLORS = ['#C2185B', '#B42318', '#0057A8'];
+const COLORS = ['#E42313', '#0057A8', '#F5B700'];
 
 type ShapeItem =
   | { id: string; type: 'PIN'; n: number; x: number; y: number; color: string }

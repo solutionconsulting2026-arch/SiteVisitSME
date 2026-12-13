@@ -3,12 +3,10 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { useVisitStore } from './store/visitStore';
 import { TokenGate } from './features/session/TokenGate';
 import { VisitHome } from './features/home/VisitHome';
-import { VisitDetails } from './features/details/VisitDetails';
 import { LocationsList } from './features/locations/LocationsList';
 import { PhotoCategoryGrid } from './features/photos/PhotoCategoryGrid';
 import { FlqForm } from './features/flq/FlqForm';
 import { QueriesList } from './features/queries/QueriesList';
-import { Recommendation } from './features/recommend/Recommendation';
 import { Review } from './features/review/Review';
 import { DemoPanel } from './features/demo/DemoPanel';
 
@@ -50,14 +48,7 @@ export function App() {
             </RequireSession>
           }
         />
-        <Route
-          path="/sv/details"
-          element={
-            <RequireSession>
-              <VisitDetails />
-            </RequireSession>
-          }
-        />
+        <Route path="/sv/details" element={<Navigate to="/sv/locations" replace />} />
         <Route
           path="/sv/locations"
           element={
@@ -90,14 +81,7 @@ export function App() {
             </RequireSession>
           }
         />
-        <Route
-          path="/sv/recommend"
-          element={
-            <RequireSession>
-              <Recommendation />
-            </RequireSession>
-          }
-        />
+        <Route path="/sv/recommend" element={<Navigate to="/sv/review" replace />} />
         <Route
           path="/sv/review"
           element={

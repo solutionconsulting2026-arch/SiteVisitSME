@@ -120,6 +120,8 @@ export interface SiteVisitDraft {
   };
   locations: SiteVisitLocation[];
   photos: SiteVisitPhoto[];
+  /** Comment on a photo category (applet) per location, keyed `${locationId}:${category}`. */
+  photoComments?: Record<string, string>;
   flq: {
     totalWorkers: number;
     foreignWorkers: number;

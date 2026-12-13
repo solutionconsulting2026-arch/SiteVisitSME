@@ -14,10 +14,10 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['pwa-192.svg', 'pwa-512.svg', 'mockServiceWorker.js'],
       manifest: {
-        name: 'SME Site Visit — RM Field App',
-        short_name: 'SME Site Visit',
+        name: 'RHB SME Site Visit',
+        short_name: 'RHB Site Visit',
         description: 'Bank internal mobile-first site visit application for SME Financing RMs.',
-        theme_color: '#1C1D24',
+        theme_color: '#0057A8',
         background_color: '#F5F6F8',
         display: 'standalone',
         start_url: '/sv',

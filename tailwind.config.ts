@@ -12,6 +12,7 @@ const config: Config = {
           soft: theme.colors.primarySoft,
         },
         headerbar: theme.colors.headerBar,
+        accent: theme.colors.accent,
         ink: theme.colors.ink,
         muted: theme.colors.muted,
         line: theme.colors.line,

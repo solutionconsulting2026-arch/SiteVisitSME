@@ -35,6 +35,13 @@ export function TokenGate() {
     setErrorMsg('');
     try {
       const res = await svApi.createSession(tok);
+      if (import.meta.env.VITE_DEMO_MODE === 'true') {
+        // Demo: the RM opens the link from the application, so skip the OTP step.
+        const verified = await svApi.verifySession(res.sessionId, res.rm.id, '123456');
+        setSession(verified.authToken, verified.context);
+        navigate('/sv', { replace: true });
+        return;
+      }
       setSessionId(res.sessionId);
       setRmInfo(res.rm);
       setStaffId(res.rm.id);
@@ -85,9 +92,9 @@ export function TokenGate() {
         {phase === 'EXCHANGING' && (
           <div className="rounded-card border border-line bg-surface p-6 text-center space-y-3">
             <KeyRound className="mx-auto h-8 w-8 text-primary animate-pulse" aria-hidden="true" />
-            <h1 className="text-22 font-semibold text-ink">Validating CRM link</h1>
+            <h1 className="text-22 font-semibold text-ink">Opening site visit</h1>
             <p className="text-14 text-muted">
-              Verifying single-use token and retrieving application context...
+              Loading the application details...
             </p>
           </div>
         )}

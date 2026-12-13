@@ -18,6 +18,17 @@ Open `http://localhost:5173/sv#t=demo-nusantara`.
 - `npm test` — Vitest business rules & geo unit tests
 - `npm run test:e2e` — Playwright mobile e2e (`Pixel 7`) + screenshots + `docs/sample-report.pdf`
 
+## Scope (RM Portal BRD 3.9.1 Site Visit, 3.10 Sales Queries)
+
+Five steps, RHB branded:
+1. **Business & locations**: nature of business; locations with purpose (main operating office, sales office, warehouse, factory).
+2. **Site photos**: category applets, camera or upload, draw/arrow annotation, a comment per category.
+3. **FLQ**: 10 questions (Yes / No / N/A); a red flag needs an escalation note.
+4. **Queries & covenants**: Perfios bank statement queries (optional) and ETB covenant compliance.
+5. **Review & submit**: generates the Site Visit Report PDF and sends it with the photos to the CRM lead.
+
+Removed as outside the BRD: visit-details form, recommendation/risk rating, signatures, GPS check-in/out, Customer 360 panel, staff OTP step (demo), language and high-contrast toggles.
+
 ## CRMNEXT Lead Integration (`?leadid=`)
 
 After CDE approval the application sends the RM a link carrying the CRM lead:

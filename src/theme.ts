@@ -1,14 +1,17 @@
 export const theme = {
   brand: {
-    name: 'Bank Logo',
+    name: 'RHB Bank',
     portalTitle: 'SME Site Visit',
-    confidentialLabel: 'Bank internal · Confidential',
+    logoSrc: '/rhb-logo.png',
+    logoAlt: 'RHB Bank',
+    confidentialLabel: 'RHB Banking Group · Internal',
   },
   colors: {
-    primary: '#C2185B',
-    primaryHover: '#9E1349',
-    primarySoft: '#FBE9F0',
-    headerBar: '#1C1D24',
+    primary: '#0057A8',
+    primaryHover: '#004485',
+    primarySoft: '#E6F0FA',
+    accent: '#E42313',
+    headerBar: '#00325F',
     ink: '#1D1F24',
     muted: '#626873',
     line: '#E3E5EA',

@@ -141,6 +141,7 @@ interface VisitStoreState {
   addPhoto: (photo: SiteVisitPhoto) => void;
   updatePhoto: (id: string, partial: Partial<SiteVisitPhoto>) => void;
   removePhoto: (id: string) => void;
+  setPhotoComment: (key: string, comment: string) => void;
   updateFlq: (partial: Partial<SiteVisitDraft['flq']>) => void;
   setFlqAnswer: (id: FlqItemId, answer: FlqAnswer) => void;
   upsertQueryResponse: (resp: QueryResponse) => void;
@@ -261,6 +262,17 @@ export const useVisitStore = create<VisitStoreState>()(
             draft: {
               ...state.draft,
               photos: state.draft.photos.filter((p) => p.id !== id),
+            },
+          };
+        }),
+
+      setPhotoComment: (key, comment) =>
+        set((state) => {
+          if (!state.draft) return state;
+          return {
+            draft: {
+              ...state.draft,
+              photoComments: { ...(state.draft.photoComments || {}), [key]: comment },
             },
           };
         }),

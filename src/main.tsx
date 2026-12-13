@@ -7,13 +7,23 @@ import App from './App';
 import { captureLeadIdFromUrl } from './lib/crmLead';
 import { useVisitStore } from './store/visitStore';
 
-registerSW({ immediate: true });
+const configuredBase = import.meta.env.VITE_API_BASE;
+const useMocks = !configuredBase || configuredBase.startsWith('/');
+
+// The offline (PWA) worker and the demo mock-API worker both control "/", and a scope holds
+// only one worker, so they would keep replacing each other. Register the PWA worker only
+// when the app talks to a real backend.
+if (!useMocks) registerSW({ immediate: true });
 
 async function enableMocking() {
-  const configuredBase = import.meta.env.VITE_API_BASE;
-  if (configuredBase && !configuredBase.startsWith('/')) {
-    return;
-  }
+  if (!useMocks) return;
+  // Drop a PWA worker left over from an earlier deployment.
+  const regs = (await navigator.serviceWorker?.getRegistrations?.()) || [];
+  await Promise.all(
+    regs
+      .filter((r) => !(r.active?.scriptURL || r.installing?.scriptURL || '').includes('mockServiceWorker'))
+      .map((r) => r.unregister())
+  );
   const { worker } = await import('./mocks/browser');
   await worker.start({
     serviceWorker: {
