@@ -89,7 +89,7 @@ export function AppShell({
 
   // Retry queue immediately when forceOffline is toggled back off
   useEffect(() => {
-    if (effectiveOnline && (draft?.submission?.status === 'QUEUED' || draft?.submission?.status === 'FAILED')) {
+    if (effectiveOnline && draft?.submission?.status === 'QUEUED') {
       processSubmissionQueue();
     }
   }, [effectiveOnline, draft?.submission?.status]);

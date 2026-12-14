@@ -182,7 +182,7 @@ export function Review() {
 
         {/* Offline / Upload Queue Status */}
         {draft.submission && draft.submission.status !== 'SUBMITTED' && (
-          <div className="rounded-card border border-warning/40 bg-warning-soft p-4 space-y-2">
+          <div data-testid="submission-status" className="rounded-card border border-warning/40 bg-warning-soft p-4 space-y-2">
             <p className="text-14 font-semibold text-warning">
               {draft.submission.status === 'UPLOADING'
                 ? `Uploading to CRM (${draft.submission.progress}%)...`

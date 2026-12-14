@@ -102,9 +102,19 @@ async function saveObject(token: string, payload: unknown[]): Promise<SaveObject
   const first: SaveObjectResult | undefined = Array.isArray(data) ? data[0] : data;
   const ok = first && String(first.IsSuccess ?? first.isSuccess).toLowerCase() === 'true';
   if (!res.ok || !ok) {
-    throw new CrmError(first?.Message || `saveObject failed (HTTP ${res.status})`, 502, data);
+    const msg = first?.Message || `saveObject failed (HTTP ${res.status})`;
+    // The CRM answered but refused the change: retrying cannot help.
+    throw new CrmError(friendly(msg), res.ok ? 422 : 502, data);
   }
   return first!;
+}
+
+/** Turns known CRM database errors into a message an RM can act on. */
+function friendly(message: string) {
+  if (/PK_Leads|duplicate key/i.test(message)) {
+    return 'This lead was not found in the CRM, so its status could not be updated. Check the lead ID in the site visit link.';
+  }
+  return message;
 }
 
 function clean(value: unknown, max = 100) {
@@ -152,7 +162,8 @@ async function handleDocument(request: Request) {
     const first = Array.isArray(data) ? data[0] : data;
     const ok = first && String(first.IsSuccess ?? first.isSuccess).toLowerCase() === 'true';
     if (!res.ok || !ok) {
-      throw new CrmError(first?.Message || `Document upload failed (HTTP ${res.status})`, 502, data);
+      const msg = first?.Message || `Document upload failed (HTTP ${res.status})`;
+      throw new CrmError(friendly(msg), res.ok ? 422 : 502, data);
     }
     return json({ ok: true, leadId, fileId: first.FileId ?? first.fileId, message: first.Message });
   } catch (err) {

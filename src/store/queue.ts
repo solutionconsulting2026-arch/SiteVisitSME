@@ -8,7 +8,7 @@ import {
 } from '../lib/svRules';
 import type { SiteVisitSubmission } from '../types/sv';
 import { loadPhotoBlob } from './blobStore';
-import { getLeadId, photoUploadItems, syncSiteVisitToCrm } from '../lib/crmLead';
+import { CrmRejectedError, getLeadId, photoUploadItems, syncSiteVisitToCrm } from '../lib/crmLead';
 import { useVisitStore } from './visitStore';
 
 const CRM_MAX_BYTES = 4 * 1024 * 1024;
@@ -151,7 +151,16 @@ export async function processSubmissionQueue(): Promise<boolean> {
           ? err.message
           : 'Upload failed. Will retry automatically.',
     });
-    scheduleRetry();
+    // A CRM rejection repeats on every attempt: show it and wait for the RM instead of looping.
+    if (err instanceof CrmRejectedError) {
+      retryAttempt = 0;
+      if (retryTimer) {
+        window.clearTimeout(retryTimer);
+        retryTimer = null;
+      }
+    } else {
+      scheduleRetry();
+    }
     return false;
   }
 }

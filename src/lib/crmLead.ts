@@ -52,7 +52,8 @@ export function captureLeadIdFromUrl(): boolean {
   let value = '';
   for (const source of [params, hash]) {
     for (const [k, v] of source) {
-      if (k.toLowerCase() === 'leadid' && v.trim()) value = v.trim();
+      // Accept leadid, leadId, lead_id, lead and the common typo leaid.
+      if (/^(lea?d?_?id|lead)$/i.test(k) && v.trim()) value = v.trim();
     }
   }
   if (!/^\d+$/.test(value)) return false;
@@ -99,6 +100,13 @@ async function downscale(blob: Blob): Promise<Blob> {
   }
 }
 
+/** A failure the CRM will repeat on every retry (bad request, rejected record, file too large). */
+export class CrmRejectedError extends Error {}
+
+function crmFailure(status: number, message: string) {
+  return status >= 400 && status < 500 ? new CrmRejectedError(message) : new Error(message);
+}
+
 async function uploadDocument(leadId: string, blob: Blob, fileName: string) {
   if (blob.size > MAX_UPLOAD_BYTES) {
     throw new Error(`${fileName} is ${(blob.size / 1048576).toFixed(1)} MB; the upload limit is 4 MB`);
@@ -108,7 +116,7 @@ async function uploadDocument(leadId: string, blob: Blob, fileName: string) {
   fd.append('file', blob, fileName);
   const res = await fetch(CRM_DOC_ENDPOINT, { method: 'POST', body: fd });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.ok) throw new Error(data.message || `CRM document upload HTTP ${res.status}`);
+  if (!res.ok || !data.ok) throw crmFailure(res.status, data.message || `CRM document upload HTTP ${res.status}`);
   return data as { fileId?: number | string };
 }
 
@@ -119,7 +127,7 @@ async function updateLeadStatus(leadId: string) {
     body: JSON.stringify({ action: 'update', leadId }),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.ok) throw new Error(data.message || `CRM status update HTTP ${res.status}`);
+  if (!res.ok || !data.ok) throw crmFailure(res.status, data.message || `CRM status update HTTP ${res.status}`);
 }
 
 const CATEGORY_LABEL = (c: string) =>
@@ -189,6 +197,7 @@ export async function syncSiteVisitToCrm(
   } catch (err) {
     state.lastError = err instanceof Error ? err.message : String(err);
     saveSync(state);
-    throw new Error(`CRM lead ${leadId}: ${state.lastError}`);
+    const msg = `CRM lead ${leadId}: ${state.lastError}`;
+    throw err instanceof CrmRejectedError ? new CrmRejectedError(msg) : new Error(msg);
   }
 }
