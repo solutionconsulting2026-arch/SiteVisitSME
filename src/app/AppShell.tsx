@@ -17,7 +17,8 @@ export const CHECKLIST_SECTIONS: { id: SectionId; path: string; label: string }[
   { id: 'photos', path: '/sv/photos', label: '2. Site photos' },
   { id: 'flq', path: '/sv/flq', label: '3. Forced Labour (FLQ)' },
   { id: 'queries', path: '/sv/queries', label: '4. Queries & covenants' },
-  { id: 'review', path: '/sv/review', label: '5. Review & submit' },
+  { id: 'ai', path: '/sv/ai', label: '5. AI review' },
+  { id: 'review', path: '/sv/review', label: '6. Review & submit' },
 ];
 
 interface AppShellProps {

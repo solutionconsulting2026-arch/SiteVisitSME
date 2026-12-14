@@ -8,6 +8,7 @@ import { PhotoCategoryGrid } from './features/photos/PhotoCategoryGrid';
 import { FlqForm } from './features/flq/FlqForm';
 import { QueriesList } from './features/queries/QueriesList';
 import { Review } from './features/review/Review';
+import { AiReview } from './features/ai/AiReview';
 import { DemoPanel } from './features/demo/DemoPanel';
 
 // The Demo panel is hidden from RMs. Open any page with ?demo=1 to show it for the session.
@@ -88,6 +89,14 @@ export function App() {
           element={
             <RequireSession>
               <QueriesList />
+            </RequireSession>
+          }
+        />
+        <Route
+          path="/sv/ai"
+          element={
+            <RequireSession>
+              <AiReview />
             </RequireSession>
           }
         />

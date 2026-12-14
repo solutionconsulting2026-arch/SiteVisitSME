@@ -1,9 +1,10 @@
 interface ProgressRingProps {
   pct: number;
   size?: number;
+  label?: string;
 }
 
-export function ProgressRing({ pct, size = 48 }: ProgressRingProps) {
+export function ProgressRing({ pct, size = 48, label }: ProgressRingProps) {
   const stroke = 4;
   const radius = (size - stroke) / 2;
   const circ = 2 * Math.PI * radius;
@@ -32,7 +33,7 @@ export function ProgressRing({ pct, size = 48 }: ProgressRingProps) {
           strokeLinecap="round"
         />
       </svg>
-      <span className="absolute text-12 font-bold text-ink tabular-nums">{pct}%</span>
+      <span className="absolute text-12 font-bold text-ink tabular-nums">{label ?? `${pct}%`}</span>
     </div>
   );
 }

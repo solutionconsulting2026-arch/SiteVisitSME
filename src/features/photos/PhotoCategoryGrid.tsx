@@ -20,6 +20,11 @@ import { Field, inputBaseClass } from '../../components/Field';
 import { SheetModal } from '../../components/SheetModal';
 import { StickyBar } from '../../components/StickyBar';
 import { AnnotationEditor } from './AnnotationEditor';
+import { CameraCapture } from './CameraCapture';
+import { analysePhoto } from '../../lib/aiVision';
+import { AiChecksList, AiVerdictBadge } from '../ai/AiBits';
+import { useAiAnalysis } from '../ai/useAiAnalysis';
+import type { GeoStamp, PhotoAiCheck } from '../../types/sv';
 
 const CATEGORIES: PhotoCategory[] = ['EXTERIOR', 'INTERIOR', 'STOCK', 'OTHER'];
 
@@ -62,6 +67,9 @@ function PhotoThumbnail({
           </div>
         )}
       </button>
+      <div className="absolute left-1.5 top-1.5 pointer-events-none">
+        <AiVerdictBadge ai={photo.ai} />
+      </div>
 
       <div className="flex items-center justify-between gap-1 bg-surface px-2.5 py-1.5 border-t border-line">
         <span className="text-[11px] font-medium text-muted truncate">
@@ -100,6 +108,8 @@ export function PhotoCategoryGrid() {
     processed: Awaited<ReturnType<typeof processCapturedPhoto>>;
   } | null>(null);
   const [overrideReason, setOverrideReason] = useState('');
+  const [cameraCat, setCameraCat] = useState<PhotoCategory | null>(null);
+  useAiAnalysis();
 
   if (!context || !draft) return null;
 
@@ -126,39 +136,32 @@ export function PhotoCategoryGrid() {
     category: PhotoCategory,
     res: Awaited<ReturnType<typeof processCapturedPhoto>>,
     reason?: string
-  ) => {
+  ): Promise<PhotoAiCheck | undefined> => {
     const id = `ph-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const blobKey = `photo-${id}`;
     await savePhotoBlob(blobKey, res.watermarkedBlob);
     await savePhotoBlob(`orig-${blobKey}`, res.originalBlob);
 
-    addPhoto({
-      id,
-      locationId: activeLocation.id,
-      category,
-      blobKey,
-      takenAt: res.takenAt,
-      geo: res.exifGeo,
-      pins: [],
-      overrideReason: reason,
-    });
+    const base = { id, category, takenAt: res.takenAt, geo: res.exifGeo, overrideReason: reason };
+    const current = useVisitStore.getState().draft;
+    const ai = await analysePhoto(res.originalBlob, base, {
+      location: activeLocation,
+      checkInAt: current?.checkIn?.at,
+      others: (current?.photos || []).filter((p) => p.ai),
+    }).catch(() => undefined);
+
+    addPhoto({ ...base, locationId: activeLocation.id, blobKey, pins: [], ai });
+    return ai;
   };
 
-  const handleFilesSelected = async (category: PhotoCategory, files: FileList | null) => {
-    if (!files || files.length === 0) return;
-    for (const file of Array.from(files)) {
-      const processed = await processCapturedPhoto(file, {
-        appRef: context.appRef,
-        rmId: context.rm.id,
-        checkInAt: draft.checkIn?.at,
-        fallbackGeo: activeLocation.geo || draft.checkIn,
-      });
-      if (processed.olderThan24h) {
-        setStaleFileQueue({ file, category, takenAt: processed.takenAt, processed });
-        return;
-      }
-      await saveProcessed(category, processed);
-    }
+  const handleCameraShot = async (category: PhotoCategory, file: File, geo?: GeoStamp) => {
+    const processed = await processCapturedPhoto(file, {
+      appRef: context.appRef,
+      rmId: context.rm.id,
+      checkInAt: draft.checkIn?.at,
+      fallbackGeo: geo || activeLocation.geo || draft.checkIn,
+    });
+    return saveProcessed(category, { ...processed, exifGeo: processed.exifGeo || geo });
   };
 
   return (
@@ -180,8 +183,8 @@ export function PhotoCategoryGrid() {
         <div>
           <h1 className="text-22 font-semibold text-ink">2. Site photos</h1>
           <p className="text-14 text-muted">
-            Capture or upload photos by category (at least 1 per location). Tap a photo to draw or
-            add arrows; add a comment for each category.
+            Take photos with the in-app camera (at least 1 per location). AI checks each photo
+            for quality, scene and location as you shoot. Tap a photo to annotate it.
           </p>
         </div>
 
@@ -235,21 +238,15 @@ export function PhotoCategoryGrid() {
                     />
                   ))}
 
-                  <label className="min-h-[120px] flex flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-line bg-bg/60 p-3 text-center cursor-pointer hover:border-primary">
-                    <Camera className="h-6 w-6 text-primary" aria-hidden="true" />
-                    <span className="text-12 font-medium text-ink">Add photo</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      capture="environment"
-                      multiple
-                      className="sr-only"
-                      onChange={(e) => {
-                        handleFilesSelected(cat, e.target.files);
-                        e.target.value = '';
-                      }}
-                    />
-                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setCameraCat(cat)}
+                    data-testid={`take-photo-${cat}`}
+                    className="min-h-[120px] flex flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-primary/40 bg-primary-soft/40 p-3 text-center hover:border-primary"
+                  >
+                    <Camera className="h-7 w-7 text-primary" aria-hidden="true" />
+                    <span className="text-12 font-semibold text-primary">Take photo</span>
+                  </button>
                 </div>
 
                 {(catPhotos.length > 0 || comment) && (
@@ -277,6 +274,14 @@ export function PhotoCategoryGrid() {
         </div>
       </div>
 
+      {cameraCat && (
+        <CameraCapture
+          title={`Location ${draft.locations.indexOf(activeLocation) + 1} · ${PHOTO_CATEGORY_LABELS[cameraCat]}`}
+          onCapture={(file, geo) => handleCameraShot(cameraCat, file, geo)}
+          onClose={() => setCameraCat(null)}
+        />
+      )}
+
       {/* Annotation Editor */}
       {editingPhoto && (
         <AnnotationEditor
@@ -298,6 +303,15 @@ export function PhotoCategoryGrid() {
       >
         {menuPhoto && (
           <div className="space-y-2.5">
+            {menuPhoto.ai && (
+              <div className="rounded-card border border-line bg-bg p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-12 font-semibold text-ink">AI validation</span>
+                  <AiVerdictBadge ai={menuPhoto.ai} />
+                </div>
+                <AiChecksList ai={menuPhoto.ai} />
+              </div>
+            )}
             <Button
               fullWidth
               variant="outline"

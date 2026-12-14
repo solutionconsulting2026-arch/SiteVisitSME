@@ -46,6 +46,34 @@ export interface SiteVisitPhoto {
   pins: PhotoPin[];
   overrideReason?: string;
   watermarkText?: string;
+  /** On-device AI validation of the capture (quality, scene, location, duplicates). */
+  ai?: PhotoAiCheck;
+}
+
+export type AiCheckStatus = 'ok' | 'warn' | 'fail';
+
+export interface PhotoAiCheck {
+  analysedAt: string;
+  score: number;
+  verdict: 'PASS' | 'REVIEW' | 'RETAKE';
+  summary: string;
+  checks: { id: string; label: string; status: AiCheckStatus; detail: string }[];
+  /** dHash of the image, used to spot near-duplicates. */
+  hash: string;
+  /** RM's response to a flagged photo on the AI review screen. */
+  rmNote?: string;
+}
+
+export interface AiVisitReview {
+  generatedAt: string;
+  score: number;
+  rating: 'SATISFACTORY' | 'SATISFACTORY_WITH_OBSERVATIONS' | 'NEEDS_ATTENTION';
+  headline: string;
+  summary: string;
+  strengths: string[];
+  concerns: string[];
+  recommendations: string[];
+  photoStats: { total: number; pass: number; review: number; retake: number };
 }
 
 export type FlqItemId =
@@ -135,6 +163,8 @@ export interface SiteVisitDraft {
   queries: QueryResponse[];
   covenants: CovenantResponse[];
   observations: string;
+  /** Overall AI review of the visit, generated on the AI review screen. */
+  aiReview?: AiVisitReview;
   recommendation: {
     decision: 'PROCEED' | 'PROCEED_CONDITIONS' | 'DO_NOT_PROCEED';
     conditions: string[];
@@ -240,6 +270,7 @@ export type SectionId =
   | 'photos'
   | 'flq'
   | 'queries'
+  | 'ai'
   | 'recommend'
   | 'review';
 

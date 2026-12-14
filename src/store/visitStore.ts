@@ -147,6 +147,7 @@ interface VisitStoreState {
   upsertQueryResponse: (resp: QueryResponse) => void;
   upsertCovenantResponse: (resp: CovenantResponse) => void;
   setObservations: (observations: string) => void;
+  setAiReview: (review: SiteVisitDraft['aiReview']) => void;
   updateRecommendation: (partial: Partial<SiteVisitDraft['recommendation']>) => void;
   setSignatures: (partial: Partial<SiteVisitDraft['signatures']>) => void;
   setCheckOut: (geo: GeoStamp) => void;
@@ -276,6 +277,9 @@ export const useVisitStore = create<VisitStoreState>()(
             },
           };
         }),
+
+      setAiReview: (review) =>
+        set((state) => (state.draft ? { draft: { ...state.draft, aiReview: review } } : state)),
 
       updateFlq: (partial) =>
         set((state) => {

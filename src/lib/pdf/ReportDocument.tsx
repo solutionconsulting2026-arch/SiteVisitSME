@@ -25,6 +25,7 @@ export interface PdfPhotoItem {
   dataUrl: string;
   pins: { n: number; note: string }[];
   location: string;
+  ai?: string;
 }
 
 const styles = StyleSheet.create({
@@ -329,6 +330,38 @@ export function ReportDocument({
             </View>
           </>
         )}
+
+        {draft.aiReview && (
+          <>
+            <Text style={styles.sectionTitle}>
+              {comments.length > 0 ? '5' : '4'}. AI Review ({draft.aiReview.score}/100 ·{' '}
+              {draft.aiReview.rating.replace(/_/g, ' ').toLowerCase()})
+            </Text>
+            <View style={styles.card}>
+              <Text style={{ fontWeight: 'bold', marginBottom: 3 }}>{draft.aiReview.headline}</Text>
+              <Text style={{ marginBottom: 5 }}>{draft.aiReview.summary}</Text>
+              {[
+                ['Strengths', draft.aiReview.strengths],
+                ['Concerns', draft.aiReview.concerns],
+                ['Recommended actions', draft.aiReview.recommendations],
+              ].map(([title, items]) =>
+                (items as string[]).length ? (
+                  <View key={title as string} style={{ marginBottom: 4 }}>
+                    <Text style={styles.label}>{title as string}</Text>
+                    {(items as string[]).map((t) => (
+                      <Text key={t}>• {t}</Text>
+                    ))}
+                  </View>
+                ) : null
+              )}
+              <Text style={{ fontSize: 7, color: '#626873', marginTop: 3 }}>
+                Photos: {draft.aiReview.photoStats.pass} pass · {draft.aiReview.photoStats.review} with
+                observations · {draft.aiReview.photoStats.retake} retake. Generated on device{' '}
+                {formatDisplayDateTime(draft.aiReview.generatedAt)}.
+              </Text>
+            </View>
+          </>
+        )}
       </Page>
 
       {photoPages.map((group, pageIdx) => (
@@ -348,6 +381,7 @@ export function ReportDocument({
                 <Text style={{ fontSize: 7, color: '#626873' }}>
                   {formatDisplayDateTime(ph.takenAt)} · {ph.gps}
                 </Text>
+                {ph.ai && <Text style={{ fontSize: 7, color: '#0057A8', marginTop: 1 }}>AI: {ph.ai}</Text>}
                 {ph.pins.map((pin) => (
                   <Text key={pin.n} style={{ fontSize: 7.5, marginTop: 2 }}>
                     #{pin.n}: {pin.note}
@@ -387,6 +421,9 @@ export async function generateSiteVisitPdfBlob(
       dataUrl,
       pins: ph.pins.map((p) => ({ n: p.n, note: p.note })),
       location: `Location ${draft.locations.findIndex((l) => l.id === ph.locationId) + 1}`,
+      ai: ph.ai
+        ? `${ph.ai.verdict} ${ph.ai.score}/100. ${ph.ai.summary}${ph.ai.rmNote ? ` RM: ${ph.ai.rmNote}` : ''}`
+        : undefined,
     });
   }
 

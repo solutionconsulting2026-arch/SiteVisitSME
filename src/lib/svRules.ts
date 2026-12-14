@@ -211,7 +211,7 @@ export interface ValidationErrorItem {
 }
 
 /** Sections of the site visit, as scoped by the RM Portal BRD (3.9.1 Site Visit, 3.10 Sales Queries). */
-export const SV_SECTIONS: SectionId[] = ['locations', 'photos', 'flq', 'queries', 'review'];
+export const SV_SECTIONS: SectionId[] = ['locations', 'photos', 'flq', 'queries', 'ai', 'review'];
 
 export function validateSection(
   sectionId: SectionId,
@@ -301,6 +301,23 @@ export function validateSection(
     });
   }
 
+  if (sectionId === 'ai') {
+    data.photos.forEach((p, idx) => {
+      if (p.ai?.verdict === 'RETAKE' && !p.ai.rmNote?.trim()) {
+        errors.push({
+          sectionId: 'ai',
+          fieldPath: `photos.${p.id}.ai`,
+          message: `Photo ${idx + 1} was flagged by AI: retake it or add a note`,
+        });
+      }
+    });
+    if (!data.aiReview) {
+      errors.push({ sectionId: 'ai', fieldPath: 'aiReview', message: 'Generate the AI review of the visit' });
+    } else if (data.aiReview.photoStats.total !== data.photos.length) {
+      errors.push({ sectionId: 'ai', fieldPath: 'aiReview', message: 'Photos changed since the AI review: regenerate it' });
+    }
+  }
+
   return errors;
 }
 
@@ -330,6 +347,11 @@ export function sectionStatus(
       return data.covenants.some((c) => !!c.status) ? 'IN_PROGRESS' : 'NOT_STARTED';
     }
     return data.covenants.some((c) => c.status === 'NOT_COMPLIED') ? 'HAS_ISSUES' : 'DONE';
+  }
+  if (sectionId === 'ai') {
+    if (!data.aiReview) return 'NOT_STARTED';
+    if (errors.length > 0) return 'IN_PROGRESS';
+    return data.aiReview.rating === 'NEEDS_ATTENTION' ? 'HAS_ISSUES' : 'DONE';
   }
   if (sectionId === 'review') {
     return data.submission?.status === 'SUBMITTED' ? 'DONE' : 'NOT_STARTED';

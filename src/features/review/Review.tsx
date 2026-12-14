@@ -26,6 +26,7 @@ const SECTION_PATH: Record<SectionId, string> = {
   photos: '/sv/photos',
   flq: '/sv/flq',
   queries: '/sv/queries',
+  ai: '/sv/ai',
   recommend: '/sv/review',
   review: '/sv/review',
 };
@@ -130,7 +131,7 @@ export function Review() {
     <AppShell
       stickyBar={
         <StickyBar>
-          <Button variant="outline" onClick={() => navigate('/sv/queries')}>
+          <Button variant="outline" onClick={() => navigate('/sv/ai')}>
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Back
           </Button>
@@ -148,7 +149,7 @@ export function Review() {
     >
       <div className="space-y-5">
         <div>
-          <h1 className="text-22 font-semibold text-ink">5. Review &amp; submit</h1>
+          <h1 className="text-22 font-semibold text-ink">6. Review &amp; submit</h1>
           <p className="text-14 text-muted mt-0.5">
             Check each section, preview the Site Visit Report (PDF) and submit.
           </p>
@@ -230,6 +231,11 @@ export function Review() {
                 sub: `${draft.queries.filter((q) => q.explanation.trim()).length} of ${context.perfios.queries.length} queries answered · ${draft.covenants.filter((c) => c.status).length} covenant(s)`,
                 to: '/sv/queries',
               },
+              {
+                label: `5. AI review${draft.aiReview ? `: ${draft.aiReview.score}/100` : ''}`,
+                sub: draft.aiReview?.headline || 'Not generated yet',
+                to: '/sv/ai',
+              },
             ].map((row) => (
               <div key={row.to} className="py-2.5 flex items-center justify-between gap-2">
                 <div className="min-w-0">
@@ -252,7 +258,7 @@ export function Review() {
           </Button>
 
           <div className="hidden sm:flex items-center gap-2">
-            <Button variant="ghost" onClick={() => navigate('/sv/queries')}>
+            <Button variant="ghost" onClick={() => navigate('/sv/ai')}>
               Back
             </Button>
             <Button

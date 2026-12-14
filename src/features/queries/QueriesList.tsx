@@ -25,8 +25,8 @@ export function QueriesList() {
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Back
       </Button>
-      <Button fullWidth onClick={() => navigate('/sv/review')}>
-        Next: Review &amp; submit
+      <Button fullWidth onClick={() => navigate('/sv/ai')}>
+        Next: AI review
         <ArrowRight className="h-4 w-4" aria-hidden="true" />
       </Button>
     </>
