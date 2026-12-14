@@ -10,6 +10,16 @@ import { QueriesList } from './features/queries/QueriesList';
 import { Review } from './features/review/Review';
 import { DemoPanel } from './features/demo/DemoPanel';
 
+// The Demo panel is hidden from RMs. Open any page with ?demo=1 to show it for the session.
+const showDemo = (() => {
+  try {
+    if (new URLSearchParams(window.location.search).has('demo')) sessionStorage.setItem('sv-demo', '1');
+    return sessionStorage.getItem('sv-demo') === '1';
+  } catch {
+    return false;
+  }
+})();
+
 function RequireSession({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const hasHydrated = useVisitStore((s) => s._hasHydrated);
@@ -92,7 +102,7 @@ export function App() {
         />
         <Route path="*" element={<Navigate to="/sv" replace />} />
       </Routes>
-      <DemoPanel />
+      {showDemo && <DemoPanel />}
     </BrowserRouter>
   );
 }
