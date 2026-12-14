@@ -50,7 +50,7 @@ export function DemoPanel() {
         source: 'OPERATING' as const,
         types: ['Main operating office', 'Warehouse'],
         ownership: 'RENTED' as const,
-        landlord: 'Kota Damansara Industrial Properties Sdn Bhd',
+        landlord: 'Taman Maju Jaya Properties Sdn Bhd',
         tenancyExpiry: '2032-12-31',
         condition: 'GOOD' as const,
         signage: true,

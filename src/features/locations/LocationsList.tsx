@@ -90,7 +90,7 @@ export function LocationsList() {
               rows={4}
               value={draft.details.natureOfBusiness}
               onChange={(e) => updateDetails({ natureOfBusiness: e.target.value })}
-              placeholder="e.g. Processes and packs organic food products for retailers in the Klang Valley..."
+              placeholder="e.g. Provides engineering services and technical consultancy to clients in the Klang Valley..."
               className={inputBaseClass}
             />
           </Field>

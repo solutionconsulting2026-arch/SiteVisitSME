@@ -23,11 +23,11 @@ export const SOURCE_COUNTRIES = [
 export const CONTEXT_FIXTURES: Record<string, SiteVisitContext> = {
   'APP-2026-01801': {
     appRef: 'APP-2026-01801',
-    companyName: 'Nusantara Organic Foods Sdn Bhd',
+    companyName: 'MAJU JAYA ENGINEERING SDN. BHD',
     brn: '201901031904',
     product: 'Term Loan – SME Online Financing',
     concept: 'CONVENTIONAL',
-    financingPurpose: 'Working capital & packaging line expansion',
+    financingPurpose: 'Working capital & engineering equipment',
     customerType: 'ETB',
     aip: {
       amount: 800000,
@@ -38,11 +38,11 @@ export const CONTEXT_FIXTURES: Record<string, SiteVisitContext> = {
     declared: {
       employees: 42,
       registeredAddress:
-        'No. 45, Jalan SS 21/37, Damansara Utama, 47400 Petaling Jaya, Selangor',
+        'No. 12, Jalan Maju Jaya, Taman Maju Jaya, 55100 Kuala Lumpur',
       operatingAddress:
-        'Lot 8, Jalan Teknologi 2/1, Kota Damansara, 47810 Petaling Jaya, Selangor',
+        'No. 12, Jalan Maju Jaya, Taman Maju Jaya, 55100 Kuala Lumpur',
       turnover: 6850000,
-      msic: '46310 — Wholesale of food, beverages and agricultural goods',
+      msic: '71102 — Engineering activities and related technical consultancy',
     },
     directors: [
       {

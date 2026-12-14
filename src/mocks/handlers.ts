@@ -206,7 +206,7 @@ export const handlers = [
     const lat = Number(url.searchParams.get('lat') || '3.1512');
     const lng = Number(url.searchParams.get('lng') || '101.5881');
     return HttpResponse.json({
-      address: `Lot 8, Jalan Teknologi 2/1, Kota Damansara, 47810 Petaling Jaya, Selangor (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
+      address: `No. 12, Jalan Maju Jaya, Taman Maju Jaya, 55100 Kuala Lumpur (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
     });
   }),
 

@@ -5,7 +5,7 @@ test('lean RHB site visit -> CRM', async ({ page }) => {
   await page.goto('/?leadid=8990');
   await page.waitForTimeout(5000);
   await page.goto('/sv#t=demo-nusantara');
-  await expect(page.getByRole('heading', { name: 'Nusantara Organic Foods Sdn Bhd' })).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole('heading', { name: 'MAJU JAYA ENGINEERING SDN. BHD' })).toBeVisible({ timeout: 20000 });
   await page.screenshot({ path: `${S}/1-home.png`, fullPage: true });
   await page.getByRole('button', { name: /open site visit demo panel/i }).click();
   await page.getByRole('button', { name: /fill sample data/i }).click();
