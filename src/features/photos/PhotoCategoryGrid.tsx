@@ -108,6 +108,8 @@ export function PhotoCategoryGrid() {
   } | null>(null);
   const [overrideReason, setOverrideReason] = useState('');
   const [uploadingCat, setUploadingCat] = useState<PhotoCategory | null>(null);
+  /** Photos just uploaded whose AI check found issues, shown straight away. */
+  const [aiRemarkIds, setAiRemarkIds] = useState<string[]>([]);
   useAiAnalysis();
 
   if (!context || !draft) return null;
@@ -135,7 +137,7 @@ export function PhotoCategoryGrid() {
     category: PhotoCategory,
     res: Awaited<ReturnType<typeof processCapturedPhoto>>,
     reason?: string
-  ): Promise<PhotoAiCheck | undefined> => {
+  ): Promise<{ id: string; ai?: PhotoAiCheck }> => {
     const id = `ph-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const blobKey = `photo-${id}`;
     await savePhotoBlob(blobKey, res.watermarkedBlob);
@@ -150,7 +152,10 @@ export function PhotoCategoryGrid() {
     }).catch(() => undefined);
 
     addPhoto({ ...base, locationId: activeLocation.id, blobKey, pins: [], ai });
-    return ai;
+    if (ai && (ai.verdict !== 'PASS' || ai.checks.some((c) => c.status !== 'ok'))) {
+      setAiRemarkIds((prev) => [...prev, id]);
+    }
+    return { id, ai };
   };
 
   /** Upload from the device: file picker on web, camera or gallery on mobile. */
@@ -302,6 +307,61 @@ export function PhotoCategoryGrid() {
         </div>
       </div>
 
+
+      {/* AI remarks straight after upload */}
+      <SheetModal
+        open={aiRemarkIds.length > 0 && !editingPhoto}
+        onClose={() => setAiRemarkIds([])}
+        title="AI remarks on your upload"
+        description="Issues found as soon as the photo was uploaded. Annotate it, replace it, or keep it."
+      >
+        <div className="space-y-3" data-testid="ai-upload-remarks">
+          {aiRemarkIds.map((pid) => {
+            const ph = draft.photos.find((p) => p.id === pid);
+            if (!ph?.ai) return null;
+            return (
+              <div key={pid} className="rounded-xl border border-line p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-14 font-semibold text-ink">{PHOTO_CATEGORY_LABELS[ph.category]}</span>
+                  <AiVerdictBadge ai={ph.ai} />
+                </div>
+                <p className="text-12 text-ink">{ph.ai.summary}</p>
+                <AiChecksList ai={ph.ai} compact />
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      setAiRemarkIds((prev) => prev.filter((x) => x !== pid));
+                      setEditingPhoto(ph);
+                    }}
+                  >
+                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Annotate
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={async () => {
+                      await deletePhotoBlob(ph.blobKey).catch(() => {});
+                      await deletePhotoBlob(`orig-${ph.blobKey}`).catch(() => {});
+                      removePhoto(ph.id);
+                      setAiRemarkIds((prev) => prev.filter((x) => x !== pid));
+                    }}
+                  >
+                    Remove &amp; re-upload
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setAiRemarkIds((prev) => prev.filter((x) => x !== pid))}
+                  >
+                    Keep
+                  </Button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </SheetModal>
 
       {/* Annotation Editor */}
       {editingPhoto && (

@@ -18,6 +18,8 @@ import { blobToDataUrl, loadImage } from '../../lib/image';
 import { deletePhotoBlob, loadPhotoBlob, savePhotoBlob } from '../../store/blobStore';
 import type { PhotoPin, SiteVisitPhoto } from '../../types/sv';
 import { Button } from '../../components/Button';
+import { useVisitStore } from '../../store/visitStore';
+import { AiChecksList, AiVerdictBadge } from '../ai/AiBits';
 import { inputBaseClass } from '../../components/Field';
 
 type ToolType = 'PIN' | 'ARROW' | 'PEN' | 'RECT' | 'TEXT' | 'BLUR';
@@ -61,6 +63,9 @@ export function AnnotationEditor({ photo, onClose, onSaved }: AnnotationEditorPr
   );
   const [redoStack, setRedoStack] = useState<ShapeItem[][]>([]);
   const [pins, setPins] = useState<PhotoPin[]>(photo.pins);
+  // AI remarks for this photo (live: analysis may finish while the editor is open).
+  const ai = useVisitStore((s) => s.draft?.photos.find((p) => p.id === photo.id)?.ai) ?? photo.ai;
+  const [pendingNote, setPendingNote] = useState<string | null>(null);
   const [drawing, setDrawing] = useState(false);
   const [currentShapeId, setCurrentShapeId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -141,7 +146,8 @@ export function AnnotationEditor({ photo, onClose, onSaved }: AnnotationEditorPr
     if (tool === 'PIN') {
       const nextNum =
         pins.reduce((max, p) => Math.max(max, p.n), 0) + 1;
-      const newPin: PhotoPin = { n: nextNum, x: pt.x, y: pt.y, note: '' };
+      const newPin: PhotoPin = { n: nextNum, x: pt.x, y: pt.y, note: pendingNote || '' };
+      setPendingNote(null);
       setPins((prev) => [...prev, newPin]);
       pushHistory([
         ...shapes,
@@ -456,7 +462,7 @@ export function AnnotationEditor({ photo, onClose, onSaved }: AnnotationEditorPr
           </div>
 
           {/* Pin Comments Sidebar / Bottom Section */}
-          <div className="lg:w-80 border-t lg:border-t-0 lg:border-l border-line bg-surface p-4 overflow-y-auto max-h-48 lg:max-h-none space-y-3">
+          <div className="lg:w-80 border-t lg:border-t-0 lg:border-l border-line bg-surface p-4 overflow-y-auto max-h-64 lg:max-h-none space-y-3">
             {tool === 'TEXT' && (
               <input
                 type="text"
@@ -466,6 +472,54 @@ export function AnnotationEditor({ photo, onClose, onSaved }: AnnotationEditorPr
                 className={inputBaseClass}
               />
             )}
+
+            <div className="rounded-xl border border-line bg-bg/60 p-3 space-y-2" data-testid="ai-remarks">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-12 font-semibold uppercase tracking-wide text-muted">AI remarks</p>
+                <AiVerdictBadge ai={ai} />
+              </div>
+              {ai ? (
+                <>
+                  <p className="text-12 text-ink leading-snug">{ai.summary}</p>
+                  <AiChecksList ai={ai} />
+                  {ai.checks.some((c) => c.status !== 'ok') && (
+                    <div className="space-y-1.5 border-t border-line pt-2">
+                      <p className="text-12 text-muted">Pin an issue on the photo:</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {ai.checks
+                          .filter((c) => c.status !== 'ok')
+                          .map((c) => {
+                            const note = `AI – ${c.label}: ${c.detail}`;
+                            const active = pendingNote === note;
+                            return (
+                              <button
+                                key={c.id}
+                                type="button"
+                                onClick={() => {
+                                  setPendingNote(active ? null : note);
+                                  setTool('PIN');
+                                }}
+                                className={`rounded-full border px-2.5 py-1 text-12 font-medium ${
+                                  active
+                                    ? 'border-primary bg-primary text-white'
+                                    : 'border-line bg-surface text-primary hover:border-primary'
+                                }`}
+                              >
+                                + {c.label}
+                              </button>
+                            );
+                          })}
+                      </div>
+                      {pendingNote && (
+                        <p className="text-12 text-primary">Tap the photo to place this pin.</p>
+                      )}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <p className="text-12 text-muted">AI is checking this photo…</p>
+              )}
+            </div>
 
             <p className="text-12 font-semibold uppercase tracking-wide text-muted">
               Numbered Pin Notes ({pins.length})
