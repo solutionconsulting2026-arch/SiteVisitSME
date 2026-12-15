@@ -107,7 +107,7 @@ function PhotoComment({ photo, index }: { photo: SiteVisitPhoto; index: number }
             className={`${inputBaseClass} flex-1`}
           />
           <Button variant="outline" onClick={() => navigate('/sv/photos')}>
-            <Camera className="h-4 w-4" aria-hidden="true" /> Retake
+            <Camera className="h-4 w-4" aria-hidden="true" /> Re-upload
           </Button>
         </div>
       )}
@@ -193,7 +193,7 @@ export function AiReview() {
             <div className="rounded-card border border-line bg-surface p-5 text-center space-y-3">
               <p className="text-14 text-muted">No photos captured yet.</p>
               <Button onClick={() => navigate('/sv/photos')}>
-                <Camera className="h-4 w-4" aria-hidden="true" /> Take photos
+                <Camera className="h-4 w-4" aria-hidden="true" /> Upload photos
               </Button>
             </div>
           )}

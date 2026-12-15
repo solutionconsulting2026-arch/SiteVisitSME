@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
-  Camera,
+  ImagePlus,
   MoreVertical,
   Pencil,
   Trash2,
@@ -20,11 +20,10 @@ import { Field, inputBaseClass } from '../../components/Field';
 import { SheetModal } from '../../components/SheetModal';
 import { StickyBar } from '../../components/StickyBar';
 import { AnnotationEditor } from './AnnotationEditor';
-import { CameraCapture } from './CameraCapture';
 import { analysePhoto } from '../../lib/aiVision';
 import { AiChecksList, AiVerdictBadge } from '../ai/AiBits';
 import { useAiAnalysis } from '../ai/useAiAnalysis';
-import type { GeoStamp, PhotoAiCheck } from '../../types/sv';
+import type { PhotoAiCheck } from '../../types/sv';
 
 const CATEGORIES: PhotoCategory[] = ['EXTERIOR', 'INTERIOR', 'STOCK', 'OTHER'];
 
@@ -108,7 +107,7 @@ export function PhotoCategoryGrid() {
     processed: Awaited<ReturnType<typeof processCapturedPhoto>>;
   } | null>(null);
   const [overrideReason, setOverrideReason] = useState('');
-  const [cameraCat, setCameraCat] = useState<PhotoCategory | null>(null);
+  const [uploadingCat, setUploadingCat] = useState<PhotoCategory | null>(null);
   useAiAnalysis();
 
   if (!context || !draft) return null;
@@ -154,14 +153,29 @@ export function PhotoCategoryGrid() {
     return ai;
   };
 
-  const handleCameraShot = async (category: PhotoCategory, file: File, geo?: GeoStamp) => {
-    const processed = await processCapturedPhoto(file, {
-      appRef: context.appRef,
-      rmId: context.rm.id,
-      checkInAt: draft.checkIn?.at,
-      fallbackGeo: geo || activeLocation.geo || draft.checkIn,
-    });
-    return saveProcessed(category, { ...processed, exifGeo: processed.exifGeo || geo });
+  /** Upload from the device: file picker on web, camera or gallery on mobile. */
+  const handleUpload = async (category: PhotoCategory, files: FileList | null) => {
+    const list = Array.from(files || []).filter((f) => f.type.startsWith('image/'));
+    if (list.length === 0) return;
+    setUploadingCat(category);
+    try {
+      for (const file of list) {
+        const processed = await processCapturedPhoto(file, {
+          appRef: context.appRef,
+          rmId: context.rm.id,
+          checkInAt: draft.checkIn?.at,
+          fallbackGeo: activeLocation.geo || draft.checkIn,
+        });
+        if (processed.olderThan24h) {
+          // One older photo at a time goes through the reason prompt.
+          setStaleFileQueue({ file, category, takenAt: processed.takenAt, processed });
+          break;
+        }
+        await saveProcessed(category, processed);
+      }
+    } finally {
+      setUploadingCat(null);
+    }
   };
 
   return (
@@ -183,8 +197,8 @@ export function PhotoCategoryGrid() {
         <div>
           <h1 className="text-22 font-semibold text-ink">2. Site photos</h1>
           <p className="text-14 text-muted">
-            Take photos with the in-app camera (at least 1 per location). AI checks each photo
-            for quality, scene and location as you shoot. Tap a photo to annotate it.
+            Upload photos for each location (at least 1 per location). AI checks each photo for
+            quality, scene and location as it uploads. Tap a photo to annotate it.
           </p>
         </div>
 
@@ -238,15 +252,29 @@ export function PhotoCategoryGrid() {
                     />
                   ))}
 
-                  <button
-                    type="button"
-                    onClick={() => setCameraCat(cat)}
-                    data-testid={`take-photo-${cat}`}
-                    className="min-h-[120px] flex flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-primary/40 bg-primary-soft/40 p-3 text-center hover:border-primary"
+                  <label
+                    data-testid={`upload-photo-${cat}`}
+                    className="min-h-[120px] flex flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-primary/40 bg-primary-soft/40 p-3 text-center hover:border-primary cursor-pointer focus-within:ring-2 focus-within:ring-primary"
                   >
-                    <Camera className="h-7 w-7 text-primary" aria-hidden="true" />
-                    <span className="text-12 font-semibold text-primary">Take photo</span>
-                  </button>
+                    <ImagePlus className="h-7 w-7 text-primary" aria-hidden="true" />
+                    <span className="text-12 font-semibold text-primary">
+                      {uploadingCat === cat ? 'Uploading…' : 'Upload photo'}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      disabled={uploadingCat !== null}
+                      aria-label={`Upload photo: ${PHOTO_CATEGORY_LABELS[cat]}`}
+                      className="sr-only"
+                      onChange={(e) => {
+                        const files = e.target.files;
+                        void handleUpload(cat, files).finally(() => {
+                          e.target.value = '';
+                        });
+                      }}
+                    />
+                  </label>
                 </div>
 
                 {(catPhotos.length > 0 || comment) && (
@@ -274,13 +302,6 @@ export function PhotoCategoryGrid() {
         </div>
       </div>
 
-      {cameraCat && (
-        <CameraCapture
-          title={`Location ${draft.locations.indexOf(activeLocation) + 1} · ${PHOTO_CATEGORY_LABELS[cameraCat]}`}
-          onCapture={(file, geo) => handleCameraShot(cameraCat, file, geo)}
-          onClose={() => setCameraCat(null)}
-        />
-      )}
 
       {/* Annotation Editor */}
       {editingPhoto && (
