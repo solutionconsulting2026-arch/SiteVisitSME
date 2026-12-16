@@ -35,7 +35,6 @@ const TIMEOUT_MS = 20000;
  *   flq_1 .. flq_10    forced labour questions, answer "Yes" / "No" / "Unable to verify" / "N/A"
  *   photo_<CATEGORY>_<n>  DMS file ID of the n-th photo of a category (EXTERIOR, INTERIOR,
  *                      STOCK, MACHINERY, WORKERS, OTHER); report = the Site Visit Report PDF.
- * Add a photo / report field here once it exists on the CRM lead layout.
  */
 const FIELD_MAP: Record<string, string> = {
   flq_1: 'Lea_ex11_9', // Workers keep their own passports and identity documents
@@ -48,6 +47,13 @@ const FIELD_MAP: Record<string, string> = {
   flq_8: 'Lea_ex11_16', // No deductions that create debt bondage
   flq_9: 'Lea_ex11_17', // Written contracts in a language the worker understands
   flq_10: 'Lea_ex11_18', // No child labour observed
+  // DMS file ID of the first photo of each category, and of the report
+  photo_EXTERIOR_1: 'Lea_ex11_37', // Premises exterior & signage
+  photo_INTERIOR_1: 'Lea_ex11_38', // Interior / operations
+  photo_STOCK_1: 'Lea_ex11_39', // Stock / inventory
+  photo_MACHINERY_1: 'Lea_ex11_40', // Machinery / equipment
+  photo_WORKERS_1: 'Lea_ex11_41', // Workers' area / accommodation
+  report: 'Lea_ex11_42', // Site Visit Report PDF
 };
 
 /** Keeps known keys with a value and renames them to CRM field names. */
