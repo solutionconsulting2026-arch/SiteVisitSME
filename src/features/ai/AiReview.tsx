@@ -35,7 +35,7 @@ const RATING: Record<AiVisitReview['rating'], { label: string; tone: BadgeTone }
 const STEPS = [
   'Reading AI checks on every photo',
   'Checking photo coverage per location',
-  'Cross-checking business details, FLQ and queries',
+  'Cross-checking business details, FLQ and covenants',
   'Writing the visit assessment',
 ];
 
@@ -249,7 +249,7 @@ export function AiReview() {
           {!review && step === null && (
             <div className="space-y-3">
               <p className="text-14 text-muted">
-                The AI reads every photo check together with the locations, FLQ, queries and covenants,
+                The AI reads every photo check together with the locations, FLQ and covenants,
                 and writes an overall assessment for credit.
               </p>
               <Button onClick={generate} disabled={pending > 0 || photos.length === 0} data-testid="generate-ai-review">

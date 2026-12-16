@@ -227,8 +227,8 @@ export function Review() {
               },
               { label: `3. FLQ: ${flq.status}`, sub: flq.reasons[0] || 'No red flags', to: '/sv/flq' },
               {
-                label: '4. Queries & covenants',
-                sub: `${draft.queries.filter((q) => q.explanation.trim()).length} of ${context.perfios.queries.length} queries answered · ${draft.covenants.filter((c) => c.status).length} covenant(s)`,
+                label: '4. Covenants',
+                sub: `${draft.covenants.filter((c) => c.status).length} of ${(context.covenants || []).length} covenant(s) confirmed`,
                 to: '/sv/queries',
               },
               {
