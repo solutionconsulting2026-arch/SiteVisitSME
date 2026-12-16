@@ -213,6 +213,12 @@ export interface ValidationErrorItem {
 /** Sections of the site visit, as scoped by the RM Portal BRD (3.9.1 Site Visit, 3.10 Sales Queries). */
 export const SV_SECTIONS: SectionId[] = ['locations', 'photos', 'flq', 'queries', 'ai', 'review'];
 
+/** Nature of business from the company record (MSIC description, without the code). */
+export function businessNature(context?: Pick<SiteVisitContext, 'declared'> | null): string {
+  const msic = context?.declared?.msic || '';
+  return msic.replace(/^\s*\d+\s*[—–-]\s*/, '').trim();
+}
+
 export function validateSection(
   sectionId: SectionId,
   data: SiteVisitDraft,
@@ -221,13 +227,6 @@ export function validateSection(
   const errors: ValidationErrorItem[] = [];
 
   if (sectionId === 'locations') {
-    if ((data.details.natureOfBusiness || '').trim().length < 20) {
-      errors.push({
-        sectionId: 'locations',
-        fieldPath: 'natureOfBusiness',
-        message: 'Describe the nature of business (at least 20 characters)',
-      });
-    }
     if (data.locations.length < 1) {
       errors.push({ sectionId: 'locations', fieldPath: 'locations', message: 'Add at least 1 site location' });
     }
@@ -329,7 +328,7 @@ export function sectionStatus(
   const errors = validateSection(sectionId, data, context);
 
   if (sectionId === 'locations') {
-    if (data.locations.length === 0 && !data.details.natureOfBusiness.trim()) return 'NOT_STARTED';
+    if (data.locations.length === 0) return 'NOT_STARTED';
     return errors.length === 0 ? 'DONE' : 'IN_PROGRESS';
   }
   if (sectionId === 'photos') {

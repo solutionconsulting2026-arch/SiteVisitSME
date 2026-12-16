@@ -7,7 +7,9 @@ import {
   flqResult,
   headcountVariance,
   isTenancyExpiringBeforeTenure,
+  businessNature,
   photoMinimums,
+  validateSection,
   sectionStatus,
   suggestedRisk,
 } from './svRules';
@@ -103,5 +105,13 @@ describe('svRules & geo', () => {
 
     const mapping = buildCrestMapping(draft, ctx);
     expect(mapping.APP_REF).toBe('APP-2026-01801');
+  });
+
+  it('takes nature of business from the company record and does not require it', () => {
+    const ctx = CONTEXT_FIXTURES['APP-2026-01801'];
+    expect(businessNature(ctx)).toBe('Engineering activities and related technical consultancy');
+    const draft = createDraftFromContext(ctx);
+    const errors = validateSection('locations', draft, ctx);
+    expect(errors.some((e) => e.fieldPath === 'natureOfBusiness')).toBe(false);
   });
 });

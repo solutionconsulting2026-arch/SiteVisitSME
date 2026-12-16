@@ -55,7 +55,14 @@ https://<site-visit-host>/?leadid=8990
 | FLQ 9 Written contracts in a language the worker understands | `Lea_ex11_17` |
 | FLQ 10 No child labour observed | `Lea_ex11_18` |
 
-Answers are sent as `Yes`, `No`, `Unable to verify` or `N/A`. Photo file IDs go out as `photo_<CATEGORY>_<n>` (e.g. `photo_EXTERIOR_1`) and the report as `report`; each is written once its CRM field is added to `FIELD_MAP` in `api/crm/[action].ts`. If the CRM rejects a field, the status still moves and the response says which fields were not saved.
+| Premises exterior photo (first) | `Lea_ex11_37` |
+| Interior / operations photo (first) | `Lea_ex11_38` |
+| Stock / inventory photo | `Lea_ex11_39` |
+| Machinery / equipment photo | `Lea_ex11_40` |
+| Workers' area / accommodation photo | `Lea_ex11_41` |
+| Site Visit Report PDF | `Lea_ex11_42` |
+
+Answers are sent as `Yes`, `No`, `Unable to verify` or `N/A`. Each photo field takes the DMS file ID of the first photo of that category; every photo stays attached to the lead. If the CRM rejects a field, the status still moves and the response says which fields were not saved.
 - Every CRM call logs in first (`POST {root}/oauth2/token`) for a fresh token. Calls go through the server function `api/crm/[action].ts`, so credentials and tokens never reach the browser.
 - A retry after a failure skips files already uploaded and never advances the status twice.
 - Without `?leadid=` the app runs exactly as before (demo mocks only).

@@ -4,11 +4,12 @@ import { ArrowLeft, ArrowRight, LocateFixed, MapPin, Plus, Trash2 } from 'lucide
 import { svApi } from '../../lib/api';
 import { captureCurrentGeo } from '../../lib/geo';
 import { useVisitStore } from '../../store/visitStore';
+import { businessNature } from '../../lib/svRules';
 import type { SiteVisitLocation } from '../../types/sv';
 import { AppShell } from '../../app/AppShell';
 import { Button } from '../../components/Button';
 import { ChipSelect } from '../../components/ChipSelect';
-import { Field, inputBaseClass } from '../../components/Field';
+import { inputBaseClass } from '../../components/Field';
 import { StickyBar } from '../../components/StickyBar';
 
 /** Location purposes listed in the RM Portal BRD (3.9.1). */
@@ -19,7 +20,6 @@ export function LocationsList() {
   const navigate = useNavigate();
   const context = useVisitStore((s) => s.context);
   const draft = useVisitStore((s) => s.draft);
-  const updateDetails = useVisitStore((s) => s.updateDetails);
   const upsertLocation = useVisitStore((s) => s.upsertLocation);
   const removeLocation = useVisitStore((s) => s.removeLocation);
   const [geoBusyId, setGeoBusyId] = useState<string | null>(null);
@@ -78,22 +78,9 @@ export function LocationsList() {
           </p>
         </div>
 
-        <section className="rounded-card border border-line bg-surface p-5">
-          <Field
-            id="nob"
-            label="Nature of business"
-            hint="What the business does, as observed on site"
-            required
-          >
-            <textarea
-              id="nob"
-              rows={4}
-              value={draft.details.natureOfBusiness}
-              onChange={(e) => updateDetails({ natureOfBusiness: e.target.value })}
-              placeholder="e.g. Provides engineering services and technical consultancy to clients in the Klang Valley..."
-              className={inputBaseClass}
-            />
-          </Field>
+        <section className="rounded-card border border-line bg-surface p-5 space-y-1" data-testid="nature-of-business">
+          <p className="text-12 text-muted">Nature of business (company record)</p>
+          <p className="text-14 font-medium text-ink">{businessNature(context) || '-'}</p>
         </section>
 
         <div className="flex items-center justify-between gap-3">

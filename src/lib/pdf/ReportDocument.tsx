@@ -16,6 +16,7 @@ import {
   flqResult,
 } from '../svRules';
 import { loadPhotoBlob } from '../../store/blobStore';
+import { businessNature } from '../svRules';
 
 export interface PdfPhotoItem {
   id: string;
@@ -255,7 +256,7 @@ export function ReportDocument({
 
         <Text style={styles.sectionTitle}>1. Nature of Business &amp; Locations</Text>
         <View style={styles.card}>
-          <Text style={[styles.val, { marginBottom: 6 }]}>{draft.details.natureOfBusiness || '-'}</Text>
+          <Text style={[styles.val, { marginBottom: 6 }]}>{draft.details.natureOfBusiness || businessNature(context) || '-'}</Text>
           {draft.locations.map((loc, idx) => (
             <View key={loc.id} style={styles.tableRow}>
               <Text style={{ width: '18%', fontWeight: 'bold' }}>Location {idx + 1}</Text>
