@@ -2,8 +2,9 @@
  * CRMNEXT lead link for the site visit.
  *
  * The application sends the RM a link such as https://<host>/?leadid=8990 after CDE approval.
- * On submit, every visit photo (and the PDF report) is uploaded to that lead's documents,
- * then the lead is moved to its next status with a saveObject Update.
+ * On submit, every visit photo (and the PDF report) is uploaded to that lead's documents (DMS),
+ * then one saveObject Update writes the forced labour answers (flq_1..flq_10 -> Lea_ex11_9..18),
+ * the DMS file IDs (photo_<CATEGORY>_<n>, report) and moves the lead to its next status.
  * The server function (api/crm/[action].ts) logs in to CRMNEXT before every call.
  */
 import type { SiteVisitPhoto } from '../types/sv';
@@ -19,6 +20,8 @@ export interface CrmSyncState {
   leadId: string;
   /** Keys of documents already uploaded, so a retry never uploads twice. */
   uploaded: string[];
+  /** DMS file IDs by field key (photo_EXTERIOR_1, report, ...), kept for a retried update. */
+  fileIds?: Record<string, number | string>;
   statusUpdated: boolean;
   lastError?: string;
   updatedAt?: string;
@@ -120,11 +123,11 @@ async function uploadDocument(leadId: string, blob: Blob, fileName: string) {
   return data as { fileId?: number | string };
 }
 
-async function updateLeadStatus(leadId: string) {
+async function updateLeadStatus(leadId: string, fields: Record<string, string | number>) {
   const res = await fetch(CRM_LEAD_ENDPOINT, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action: 'update', leadId }),
+    body: JSON.stringify({ action: 'update', leadId, fields }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.ok) throw crmFailure(res.status, data.message || `CRM status update HTTP ${res.status}`);
@@ -139,6 +142,8 @@ const CATEGORY_LABEL = (c: string) =>
 
 export interface CrmUploadItem {
   key: string;
+  /** Update field key that receives this file's DMS file ID, e.g. photo_EXTERIOR_1. */
+  field?: string;
   fileName: string;
   load: () => Promise<Blob | undefined>;
 }
@@ -148,8 +153,10 @@ export function photoUploadItems(
   appRef: string,
   loadBlob: (photo: SiteVisitPhoto) => Promise<Blob | undefined>
 ): CrmUploadItem[] {
+  const seen: Record<string, number> = {};
   return photos.map((ph, i) => ({
     key: `photo:${ph.id}`,
+    field: `photo_${ph.category}_${(seen[ph.category] = (seen[ph.category] || 0) + 1)}`,
     fileName: `SiteVisit_${appRef}_${String(i + 1).padStart(2, '0')}_${CATEGORY_LABEL(ph.category)}.jpg`,
     load: async () => {
       const blob = await loadBlob(ph);
@@ -158,17 +165,30 @@ export function photoUploadItems(
   }));
 }
 
+/** Forced labour answers as the CRM fields hold them. */
+const FLQ_VALUE: Record<string, string> = { YES: 'Yes', NO: 'No', UNABLE: 'Unable to verify', NA: 'N/A' };
+
+/** flq_1..flq_10 -> "Yes" / "No" / "Unable to verify" / "N/A" for the lead update. */
+export function flqFields(answers: Record<string, { value?: string } | undefined>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [id, a] of Object.entries(answers || {})) if (a?.value && FLQ_VALUE[a.value]) out[id] = FLQ_VALUE[a.value];
+  return out;
+}
+
 /**
- * Uploads every item not yet uploaded for this lead, then advances the lead status once.
+ * Uploads every item not yet uploaded for this lead, then sends one update with the fields
+ * and the DMS file IDs, which also advances the lead status.
  * Throws on the first failure; progress is kept, so the retry continues where it stopped.
  */
 export async function syncSiteVisitToCrm(
   items: CrmUploadItem[],
-  onProgress?: (done: number, total: number) => void
+  onProgress?: (done: number, total: number) => void,
+  fields: Record<string, string | number> = {}
 ): Promise<CrmSyncState | undefined> {
   const leadId = getLeadId();
   if (!leadId) return undefined;
   const state = getCrmSync(leadId)!;
+  state.fileIds = state.fileIds || {};
   const total = items.length + 1;
   let done = 0;
 
@@ -177,7 +197,8 @@ export async function syncSiteVisitToCrm(
       if (!state.uploaded.includes(item.key)) {
         const blob = await item.load();
         if (blob) {
-          await uploadDocument(leadId, blob, item.fileName);
+          const { fileId } = await uploadDocument(leadId, blob, item.fileName);
+          if (item.field && fileId !== undefined && fileId !== null && fileId !== '') state.fileIds[item.field] = fileId;
           console.log('[crm] uploaded', item.fileName, 'to lead', leadId);
         }
         state.uploaded.push(item.key);
@@ -186,7 +207,7 @@ export async function syncSiteVisitToCrm(
       onProgress?.(++done, total);
     }
     if (!state.statusUpdated) {
-      await updateLeadStatus(leadId);
+      await updateLeadStatus(leadId, { ...fields, ...state.fileIds });
       state.statusUpdated = true;
       console.log('[crm] lead', leadId, 'moved to next status');
     }
