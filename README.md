@@ -40,12 +40,27 @@ https://<site-visit-host>/?leadid=8990
 - On load the app stores `leadid` (`src/lib/crmLead.ts`). A link for a different lead clears the previous visit on the device.
 - On **Submit to CRM**, after the normal submission steps, the app:
   1. uploads every visit photo (annotated copy if one exists, downscaled to ≤1600 px JPEG) and the PDF report to the lead's documents: `POST {root}/api/v1/document/6/{leadid}`;
-  2. moves the lead to its next status with a saveObject `Update` on `ItemId = leadid`.
+  2. sends one saveObject `Update` on `ItemId = leadid` that writes the forced labour answers and the DMS file IDs returned by the uploads, and moves the lead to its next status.
+
+| Site visit value | CRM field |
+| --- | --- |
+| FLQ 1 Workers keep their own passports and identity documents | `Lea_ex11_9` |
+| FLQ 2 Wages paid in full, on time, into workers' own accounts | `Lea_ex11_10` |
+| FLQ 3 No recruitment fees charged to workers | `Lea_ex11_11` |
+| FLQ 4 Working hours and overtime within legal limits | `Lea_ex11_12` |
+| FLQ 5 Workers can leave the premises and employment freely | `Lea_ex11_13` |
+| FLQ 6 Accommodation meets minimum standards (Act 446) | `Lea_ex11_14` |
+| FLQ 7 No threats, intimidation or physical restraint | `Lea_ex11_15` |
+| FLQ 8 No deductions that create debt bondage | `Lea_ex11_16` |
+| FLQ 9 Written contracts in a language the worker understands | `Lea_ex11_17` |
+| FLQ 10 No child labour observed | `Lea_ex11_18` |
+
+Answers are sent as `Yes`, `No`, `Unable to verify` or `N/A`. Photo file IDs go out as `photo_<CATEGORY>_<n>` (e.g. `photo_EXTERIOR_1`) and the report as `report`; each is written once its CRM field is added to `FIELD_MAP` in `api/crm/[action].ts`. If the CRM rejects a field, the status still moves and the response says which fields were not saved.
 - Every CRM call logs in first (`POST {root}/oauth2/token`) for a fresh token. Calls go through the server function `api/crm/[action].ts`, so credentials and tokens never reach the browser.
 - A retry after a failure skips files already uploaded and never advances the status twice.
 - Without `?leadid=` the app runs exactly as before (demo mocks only).
 
-Server function routes: `POST /api/crm/document` (multipart `leadId`, `file`), `POST /api/crm/lead` (`{"action":"update","leadId":"8990"}`), `GET /api/crm/health` (login only).
+Server function routes: `POST /api/crm/document` (multipart `leadId`, `file`), `POST /api/crm/lead` (`{"action":"update","leadId":"8990","fields":{...}}`), `GET /api/crm/health` (login only).
 
 ### Vercel environment variables
 

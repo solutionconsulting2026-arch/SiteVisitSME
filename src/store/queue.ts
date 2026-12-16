@@ -8,7 +8,7 @@ import {
 } from '../lib/svRules';
 import type { SiteVisitSubmission } from '../types/sv';
 import { loadPhotoBlob } from './blobStore';
-import { CrmRejectedError, getLeadId, photoUploadItems, syncSiteVisitToCrm } from '../lib/crmLead';
+import { CrmRejectedError, flqFields, getLeadId, photoUploadItems, syncSiteVisitToCrm } from '../lib/crmLead';
 import { useVisitStore } from './visitStore';
 
 const CRM_MAX_BYTES = 4 * 1024 * 1024;
@@ -79,6 +79,7 @@ export async function processSubmissionQueue(): Promise<boolean> {
         // Site Visit Report last, so it lands after the photos and just before the status update.
         {
           key: 'report',
+          field: 'report',
           fileName: `Site_Visit_Report_${draft.appRef}.pdf`,
           load: async () => {
             // The CRM upload limit is 4 MB: rebuild with smaller photos until it fits.
@@ -100,7 +101,7 @@ export async function processSubmissionQueue(): Promise<boolean> {
           progress: 60 + Math.round((done / total) * 30),
           reportId: reportRes.reportId,
         });
-      });
+      }, flqFields(draft.flq.answers));
     }
 
     // 4. Submit final JSON payload + CREST mapping

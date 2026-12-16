@@ -2,8 +2,9 @@
  * CRMNEXT proxy for the Site Visit app (Vercel Function: /api/crm/lead, /api/crm/document, /api/crm/health).
  *
  * Every call logs in first (POST {root}/oauth2/token) for a fresh access token, then:
- *   POST /api/crm/lead      { "action": "update", "leadId": "8990" }
- *        -> saveObject Update: moves the lead to its next status in the CRM process.
+ *   POST /api/crm/lead      { "action": "update", "leadId": "8990", "fields": { "flq_1": "Yes", ... } }
+ *        -> saveObject Update: writes the mapped fields (FIELD_MAP) and moves the lead to its
+ *           next status in the CRM process.
  *   POST /api/crm/document  multipart: leadId, file
  *        -> POST {root}/api/v1/document/{objectType}/{leadId} (relatedobjectid, relatedobjecttype, file)
  *   GET  /api/crm/health    login only, writes nothing.
@@ -28,6 +29,39 @@ const LAYOUT_ID = () => Number(env('CRMNEXT_LAYOUT_ID', '103047'));
 const PROCESS_ID = () => Number(env('CRMNEXT_PROCESS_ID', '10000974'));
 
 const TIMEOUT_MS = 20000;
+
+/**
+ * Site visit values -> CRM lead fields. Keys the CRM has no field for yet are left out.
+ *   flq_1 .. flq_10    forced labour questions, answer "Yes" / "No" / "Unable to verify" / "N/A"
+ *   photo_<CATEGORY>_<n>  DMS file ID of the n-th photo of a category (EXTERIOR, INTERIOR,
+ *                      STOCK, MACHINERY, WORKERS, OTHER); report = the Site Visit Report PDF.
+ * Add a photo / report field here once it exists on the CRM lead layout.
+ */
+const FIELD_MAP: Record<string, string> = {
+  flq_1: 'Lea_ex11_9', // Workers keep their own passports and identity documents
+  flq_2: 'Lea_ex11_10', // Wages paid in full, on time, into workers' own accounts
+  flq_3: 'Lea_ex11_11', // No recruitment fees charged to workers
+  flq_4: 'Lea_ex11_12', // Working hours and overtime within legal limits, voluntary
+  flq_5: 'Lea_ex11_13', // Workers can leave the premises and employment freely
+  flq_6: 'Lea_ex11_14', // Accommodation meets minimum standards (Act 446)
+  flq_7: 'Lea_ex11_15', // No threats, intimidation or physical restraint
+  flq_8: 'Lea_ex11_16', // No deductions that create debt bondage
+  flq_9: 'Lea_ex11_17', // Written contracts in a language the worker understands
+  flq_10: 'Lea_ex11_18', // No child labour observed
+};
+
+/** Keeps known keys with a value and renames them to CRM field names. */
+function mapFields(input: unknown): Record<string, string | number> {
+  const out: Record<string, string | number> = {};
+  if (!input || typeof input !== 'object') return out;
+  for (const [key, value] of Object.entries(input as Record<string, unknown>)) {
+    const field = FIELD_MAP[key];
+    if (!field) continue;
+    if (typeof value === 'number' && Number.isFinite(value)) out[field] = value;
+    else if (typeof value === 'string' && value.trim()) out[field] = value.trim().slice(0, 500);
+  }
+  return out;
+}
 
 type SaveObjectResult = {
   ObjectKey?: string | number;
@@ -121,6 +155,26 @@ function clean(value: unknown, max = 100) {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
 }
 
+/** The DMS file ID in an upload response: FileId, possibly under Result / Data or in an array. */
+function findFileId(data: unknown, depth = 0): number | undefined {
+  if (!data || typeof data !== 'object' || depth > 4) return undefined;
+  const asId = (v: unknown) => {
+    const one = Array.isArray(v) ? v[0] : v;
+    if (typeof one === 'number' && Number.isFinite(one) && one > 0) return one;
+    if (typeof one === 'string' && /^\d+$/.test(one.trim())) return Number(one.trim());
+    return undefined;
+  };
+  const entries = Array.isArray(data) ? data.map((v, i) => [String(i), v] as const) : Object.entries(data as Record<string, unknown>);
+  for (const re of [/^file_?id$/i, /^(document|doc|dms|attachment)_?id$/i, /^id$/i]) {
+    for (const [k, v] of entries) if (re.test(k) && asId(v) !== undefined) return asId(v);
+  }
+  for (const [, v] of entries) {
+    const id = findFileId(v, depth + 1);
+    if (id !== undefined) return id;
+  }
+  return undefined;
+}
+
 const MAX_DOC_BYTES = 4 * 1024 * 1024;
 
 async function handleDocument(request: Request) {
@@ -165,7 +219,7 @@ async function handleDocument(request: Request) {
       const msg = first?.Message || `Document upload failed (HTTP ${res.status})`;
       throw new CrmError(friendly(msg), res.ok ? 422 : 502, data);
     }
-    return json({ ok: true, leadId, fileId: first.FileId ?? first.fileId, message: first.Message });
+    return json({ ok: true, leadId, fileId: findFileId(first), message: first.Message });
   } catch (err) {
     const status = err instanceof CrmError ? err.status : 502;
     const message = err instanceof Error ? err.message : 'Document upload failed';
@@ -199,19 +253,28 @@ async function handleLead(request: Request) {
       if (!/^\d+$/.test(leadId)) return json({ ok: false, message: 'Numeric leadId is required' }, 400);
 
       const token = await login();
-      const result = await saveObject(token, [
+      const fields = mapFields(body.fields);
+      const build = (extra: Record<string, string | number>) => [
         {
           ItemId: leadId,
           ItemType: 'Lead',
           ProcessMode: 'Update',
           OutputFieldList: ['LeadId', 'StatusCode'],
-          ObjectData: {
-            LayoutID: LAYOUT_ID(),
-            ProcessID: PROCESS_ID(),
-          },
+          ObjectData: { LayoutID: LAYOUT_ID(), ProcessID: PROCESS_ID(), ...extra },
         },
-      ]);
-      return json({ ok: true, leadId, message: result.Message, result: result.Result });
+      ];
+      let result: SaveObjectResult;
+      let fieldsError: string | undefined;
+      try {
+        result = await saveObject(token, build(fields));
+      } catch (err) {
+        // A rejected field must not block the status move: save once more without the fields.
+        if (!Object.keys(fields).length || !(err instanceof CrmError) || err.status !== 422) throw err;
+        fieldsError = err.message;
+        console.warn('[crm] fields rejected, updating status without them:', fieldsError);
+        result = await saveObject(token, build({}));
+      }
+      return json({ ok: true, leadId, fieldsSaved: !fieldsError, fieldsError, fields: Object.keys(fields), message: result.Message, result: result.Result });
     }
 
     return json({ ok: false, message: 'action must be "update"' }, 400);
