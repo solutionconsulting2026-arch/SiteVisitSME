@@ -62,7 +62,7 @@ describe('svRules & geo', () => {
       }
     );
     draft.covenants = (ctx.covenants || []).map((c) => ({ id: c.id, status: 'COMPLIED' as const, remarks: '' }));
-    // Bank statement queries are optional; the AI review must be generated
+    // The AI review must be generated
     expect(canSubmit(draft, ctx).errors.map((e) => e.sectionId)).toEqual(['ai']);
     draft.aiReview = generateVisitReview(draft, ctx);
     expect(canSubmit(draft, ctx)).toEqual({ ok: true, errors: [] });

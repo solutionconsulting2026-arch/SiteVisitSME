@@ -285,22 +285,11 @@ export function ReportDocument({
           <Text style={{ color: '#B42318', marginBottom: 6 }}>Escalation: {draft.flq.escalation}</Text>
         ) : null}
 
-        <Text style={styles.sectionTitle}>3. Bank Statement Queries &amp; Covenants</Text>
+        <Text style={styles.sectionTitle}>3. Existing Covenants</Text>
         <View style={styles.card}>
-          {context.perfios.queries.length + (context.covenants || []).length === 0 ? (
+          {(context.covenants || []).length === 0 ? (
             <Text style={styles.val}>None</Text>
           ) : null}
-          {context.perfios.queries.map((q) => {
-            const resp = draft.queries.find((r) => r.id === q.id);
-            return (
-              <View key={q.id} style={styles.tableRow}>
-                <Text style={{ width: '45%' }}>
-                  {q.description} ({formatRM(q.amount)})
-                </Text>
-                <Text style={{ width: '55%' }}>{resp?.explanation || '-'}</Text>
-              </View>
-            );
-          })}
           {(context.covenants || []).map((cov) => {
             const resp = draft.covenants.find((c) => c.id === cov.id);
             return (

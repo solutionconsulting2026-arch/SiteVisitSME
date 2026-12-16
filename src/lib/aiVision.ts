@@ -335,15 +335,7 @@ export function generateVisitReview(draft: SiteVisitDraft, context: SiteVisitCon
     if (flq.status === 'RED') recs.push('Escalate the FLQ red flag to Compliance before approval.');
   }
 
-  // Queries and covenants
-  const total = context.perfios.queries.length;
-  const answered = draft.queries.filter((q) => q.explanation.trim()).length;
-  if (total > 0) {
-    if (answered === total) strengths.push(`All ${total} bank statement queries were explained by the customer.`);
-    else recs.push(`Obtain explanations for the ${total - answered} open bank statement quer${total - answered === 1 ? 'y' : 'ies'}.`);
-    const bad = draft.queries.filter((q) => q.assessment === 'NOT_SATISFACTORY' || q.assessment === 'CREDIT_REVIEW').length;
-    if (bad) concerns.push(`${bad} bank statement explanation(s) assessed as not satisfactory or for credit review.`);
-  }
+  // Covenants
   const breached = draft.covenants.filter((c) => c.status === 'NOT_COMPLIED').length;
   if (breached) concerns.push(`${breached} covenant(s) not complied.`);
 

@@ -281,7 +281,7 @@ export function validateSection(
   }
 
   if (sectionId === 'queries') {
-    // Bank statement queries are optional (BRD 3.10); ETB covenants need a status.
+    // ETB covenants need a status.
     (context.covenants || []).forEach((cov, idx) => {
       const resp = data.covenants.find((c) => c.id === cov.id);
       if (!resp || !resp.status) {
