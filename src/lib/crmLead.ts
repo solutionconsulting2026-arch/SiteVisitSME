@@ -3,8 +3,8 @@
  *
  * The application sends the RM a link such as https://<host>/?leadid=8990 after CDE approval.
  * On submit, every visit photo (and the PDF report) is uploaded to that lead's documents (DMS),
- * then one saveObject Update writes the forced labour answers (flq_1..flq_10 -> Lea_ex11_9..18),
- * the DMS file IDs (photo_<CATEGORY>_<n>, report) and moves the lead to its next status.
+ * then one saveObject Update sets StatusCode "Site Visit Completed" and writes the forced labour answers (flq_1..flq_10 -> Lea_ex11_9..18),
+ * the DMS file IDs (photo_<CATEGORY>_<n>, report).
  * The server function (api/crm/[action].ts) logs in to CRMNEXT before every call.
  */
 import type { SiteVisitPhoto } from '../types/sv';
@@ -209,7 +209,7 @@ export async function syncSiteVisitToCrm(
     if (!state.statusUpdated) {
       await updateLeadStatus(leadId, { ...fields, ...state.fileIds });
       state.statusUpdated = true;
-      console.log('[crm] lead', leadId, 'moved to next status');
+      console.log('[crm] lead', leadId, 'set to Site Visit Completed');
     }
     state.lastError = undefined;
     saveSync(state);

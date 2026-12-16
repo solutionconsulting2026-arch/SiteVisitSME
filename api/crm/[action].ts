@@ -3,8 +3,8 @@
  *
  * Every call logs in first (POST {root}/oauth2/token) for a fresh access token, then:
  *   POST /api/crm/lead      { "action": "update", "leadId": "8990", "fields": { "flq_1": "Yes", ... } }
- *        -> saveObject Update: writes the mapped fields (FIELD_MAP) and moves the lead to its
- *           next status in the CRM process.
+ *        -> saveObject Update: writes the mapped fields (FIELD_MAP) and sets
+ *           StatusCode = "Site Visit Completed".
  *   POST /api/crm/document  multipart: leadId, file
  *        -> POST {root}/api/v1/document/{objectType}/{leadId} (relatedobjectid, relatedobjecttype, file)
  *   GET  /api/crm/health    login only, writes nothing.
@@ -29,6 +29,8 @@ const LAYOUT_ID = () => Number(env('CRMNEXT_LAYOUT_ID', '103047'));
 const PROCESS_ID = () => Number(env('CRMNEXT_PROCESS_ID', '10000974'));
 
 const TIMEOUT_MS = 20000;
+/** Lead status written when the site visit is submitted (override with CRMNEXT_SV_STATUS_CODE). */
+const SV_STATUS_CODE = () => process.env.CRMNEXT_SV_STATUS_CODE || 'Site Visit Completed';
 
 /**
  * Site visit values -> CRM lead fields. Keys the CRM has no field for yet are left out.
@@ -266,7 +268,7 @@ async function handleLead(request: Request) {
           ItemType: 'Lead',
           ProcessMode: 'Update',
           OutputFieldList: ['LeadId', 'StatusCode'],
-          ObjectData: { LayoutID: LAYOUT_ID(), ProcessID: PROCESS_ID(), ...extra },
+          ObjectData: { LayoutID: LAYOUT_ID(), ProcessID: PROCESS_ID(), ...extra, StatusCode: SV_STATUS_CODE() },
         },
       ];
       let result: SaveObjectResult;
@@ -280,7 +282,7 @@ async function handleLead(request: Request) {
         console.warn('[crm] fields rejected, updating status without them:', fieldsError);
         result = await saveObject(token, build({}));
       }
-      return json({ ok: true, leadId, fieldsSaved: !fieldsError, fieldsError, fields: Object.keys(fields), message: result.Message, result: result.Result });
+      return json({ ok: true, leadId, statusCode: SV_STATUS_CODE(), fieldsSaved: !fieldsError, fieldsError, fields: Object.keys(fields), message: result.Message, result: result.Result });
     }
 
     return json({ ok: false, message: 'action must be "update"' }, 400);
