@@ -1,3 +1,4 @@
+import { valuationErrors } from './valuation';
 import type {
   FlqItemId,
   PhotoCategory,
@@ -281,6 +282,12 @@ export function validateSection(
   }
 
   if (sectionId === 'queries') {
+    // Property financing: the valuation must be complete.
+    if (context.property) {
+      valuationErrors(data.valuation).forEach((message, idx) =>
+        errors.push({ sectionId: 'queries', fieldPath: `valuation.${idx}`, message })
+      );
+    }
     // ETB covenants need a status.
     (context.covenants || []).forEach((cov, idx) => {
       const resp = data.covenants.find((c) => c.id === cov.id);
@@ -343,7 +350,7 @@ export function sectionStatus(
   }
   if (sectionId === 'queries') {
     if (errors.length > 0) {
-      return data.covenants.some((c) => !!c.status) ? 'IN_PROGRESS' : 'NOT_STARTED';
+      return data.covenants.some((c) => !!c.status) || !!data.valuation ? 'IN_PROGRESS' : 'NOT_STARTED';
     }
     return data.covenants.some((c) => c.status === 'NOT_COMPLIED') ? 'HAS_ISSUES' : 'DONE';
   }

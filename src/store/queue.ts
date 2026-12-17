@@ -1,4 +1,5 @@
 import { svApi } from '../lib/api';
+import { valuationLtv } from '../lib/valuation';
 import { generateSiteVisitPdfBlob } from '../lib/pdf/ReportDocument';
 import {
   buildCrestMapping,
@@ -101,7 +102,18 @@ export async function processSubmissionQueue(): Promise<boolean> {
           progress: 60 + Math.round((done / total) * 30),
           reportId: reportRes.reportId,
         });
-      }, flqFields(draft.flq.answers));
+      }, {
+        ...flqFields(draft.flq.answers),
+        // Valuation (property financing). Mapped once the CRM fields exist (FIELD_MAP in api/crm).
+        ...(draft.valuation && context.property
+          ? {
+              valuation_valuer: draft.valuation.valuer,
+              valuation_marketValue: draft.valuation.marketValue,
+              valuation_forcedSaleValue: draft.valuation.forcedSaleValue,
+              valuation_ltv: valuationLtv(context.aip.amount, context.property, draft.valuation) ?? '',
+            }
+          : {}),
+      });
     }
 
     // 4. Submit final JSON payload + CREST mapping

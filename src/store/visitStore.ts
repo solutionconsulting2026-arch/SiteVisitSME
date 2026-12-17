@@ -12,7 +12,9 @@ import type {
   SiteVisitDraft,
   SiteVisitLocation,
   SiteVisitPhoto,
+  PropertyValuation,
 } from '../types/sv';
+import { emptyValuation } from '../lib/valuation';
 import { clearAllPhotoBlobs } from './blobStore';
 
 const CRYPTO_KEY_HINT = 'sv-session-aes-gcm-v1';
@@ -146,6 +148,7 @@ interface VisitStoreState {
   setFlqAnswer: (id: FlqItemId, answer: FlqAnswer) => void;
   upsertQueryResponse: (resp: QueryResponse) => void;
   upsertCovenantResponse: (resp: CovenantResponse) => void;
+  setValuation: (patch: Partial<PropertyValuation>) => void;
   setObservations: (observations: string) => void;
   setAiReview: (review: SiteVisitDraft['aiReview']) => void;
   updateRecommendation: (partial: Partial<SiteVisitDraft['recommendation']>) => void;
@@ -317,6 +320,12 @@ export const useVisitStore = create<VisitStoreState>()(
             ? state.draft.queries.map((q) => (q.id === resp.id ? resp : q))
             : [...state.draft.queries, resp];
           return { draft: { ...state.draft, queries } };
+        }),
+
+      setValuation: (patch) =>
+        set((state) => {
+          if (!state.draft) return state;
+          return { draft: { ...state.draft, valuation: { ...emptyValuation(), ...state.draft.valuation, ...patch } } };
         }),
 
       upsertCovenantResponse: (resp) =>

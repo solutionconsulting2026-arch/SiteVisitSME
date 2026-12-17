@@ -15,7 +15,7 @@ const resources = {
         locations: 'Locations & premises',
         photos: 'Photos & annotation',
         flq: 'Forced Labour Questionnaire',
-        queries: 'Queries & covenants',
+        queries: 'Valuation & covenants',
         recommend: 'Recommendation & risk',
         review: 'Review, sign-off & submit',
       },
