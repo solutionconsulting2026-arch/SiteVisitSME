@@ -1,3 +1,4 @@
+import { CONDITION_LABEL, OCCUPANCY_LABEL, valuationLtv } from '../valuation';
 import {
   Document,
   Image,
@@ -284,6 +285,32 @@ export function ReportDocument({
         {draft.flq.escalation ? (
           <Text style={{ color: '#B42318', marginBottom: 6 }}>Escalation: {draft.flq.escalation}</Text>
         ) : null}
+
+        {context.property && (
+          <>
+            <Text style={styles.sectionTitle}>Property Valuation</Text>
+            <View style={styles.card}>
+              {[
+                ['Property', `${context.property.type}, ${context.property.titleType} (${context.property.tenure})`],
+                ['Address', context.property.address],
+                ['Purchase price', `RM ${context.property.purchasePrice.toLocaleString('en-MY')}`],
+                ['Panel valuer', draft.valuation?.valuer || '-'],
+                ['Inspection date', draft.valuation?.inspectionDate || '-'],
+                ['Market value', draft.valuation?.marketValue ? `RM ${draft.valuation.marketValue.toLocaleString('en-MY')}` : '-'],
+                ['Forced-sale value', draft.valuation?.forcedSaleValue ? `RM ${draft.valuation.forcedSaleValue.toLocaleString('en-MY')}` : '-'],
+                ['Condition / occupancy', `${CONDITION_LABEL[draft.valuation?.condition || '']} / ${OCCUPANCY_LABEL[draft.valuation?.occupancy || '']}`],
+                ['Title verified', draft.valuation?.titleVerified ? 'Yes' : 'No'],
+                ['LTV (lower of price and MV)', (() => { const l = valuationLtv(context.aip.amount, context.property!, draft.valuation); return l !== undefined ? `${l}%` : '-'; })()],
+                ['Remarks', draft.valuation?.remarks || '-'],
+              ].map(([k, v]) => (
+                <View key={k} style={styles.tableRow}>
+                  <Text style={{ width: '35%' }}>{k}</Text>
+                  <Text style={{ width: '65%', fontWeight: 'bold' }}>{v}</Text>
+                </View>
+              ))}
+            </View>
+          </>
+        )}
 
         <Text style={styles.sectionTitle}>3. Existing Covenants</Text>
         <View style={styles.card}>

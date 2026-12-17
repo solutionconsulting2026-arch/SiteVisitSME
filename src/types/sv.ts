@@ -162,6 +162,8 @@ export interface SiteVisitDraft {
   };
   queries: QueryResponse[];
   covenants: CovenantResponse[];
+  /** Valuation of the premises, for property financing. */
+  valuation?: PropertyValuation;
   observations: string;
   /** Overall AI review of the visit, generated on the AI review screen. */
   aiReview?: AiVisitReview;
@@ -192,6 +194,8 @@ export interface SiteVisitContext {
   product: string;
   concept: 'CONVENTIONAL' | 'ISLAMIC';
   financingPurpose: string;
+  /** Premises being financed (SME Property Financing); the visit then includes a valuation. */
+  property?: PropertyInfo;
   customerType: 'ETB' | 'NTB';
   aip: {
     amount: number;
@@ -275,3 +279,23 @@ export type SectionId =
   | 'review';
 
 export type SectionStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'DONE' | 'HAS_ISSUES';
+
+export interface PropertyInfo {
+  type: string;
+  address: string;
+  purchasePrice: number;
+  titleType: string;
+  tenure: 'Freehold' | 'Leasehold';
+  builtUpSqft?: number;
+}
+
+export interface PropertyValuation {
+  valuer: string;
+  inspectionDate: string;
+  marketValue: number;
+  forcedSaleValue: number;
+  condition: '' | 'GOOD' | 'FAIR' | 'POOR';
+  occupancy: '' | 'OWNER_OCCUPIED' | 'TENANTED' | 'VACANT';
+  titleVerified: boolean;
+  remarks: string;
+}

@@ -227,7 +227,7 @@ export function Review() {
               },
               { label: `3. FLQ: ${flq.status}`, sub: flq.reasons[0] || 'No red flags', to: '/sv/flq' },
               {
-                label: '4. Covenants',
+                label: context.property ? '4. Valuation & covenants' : '4. Covenants',
                 sub: `${draft.covenants.filter((c) => c.status).length} of ${(context.covenants || []).length} covenant(s) confirmed`,
                 to: '/sv/queries',
               },

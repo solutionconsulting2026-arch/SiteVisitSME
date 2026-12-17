@@ -62,6 +62,16 @@ describe('svRules & geo', () => {
       }
     );
     draft.covenants = (ctx.covenants || []).map((c) => ({ id: c.id, status: 'COMPLIED' as const, remarks: '' }));
+    draft.valuation = {
+      valuer: 'Knight Frank Malaysia Sdn. Bhd.',
+      inspectionDate: '2026-12-17',
+      marketValue: 1550000,
+      forcedSaleValue: 1240000,
+      condition: 'GOOD',
+      occupancy: 'VACANT',
+      titleVerified: true,
+      remarks: '',
+    };
     // The AI review must be generated
     expect(canSubmit(draft, ctx).errors.map((e) => e.sectionId)).toEqual(['ai']);
     draft.aiReview = generateVisitReview(draft, ctx);

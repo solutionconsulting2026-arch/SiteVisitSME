@@ -34,7 +34,7 @@ export function FlqForm() {
         Back
       </Button>
       <Button fullWidth onClick={() => navigate('/sv/queries')}>
-        Next: Covenants
+        Next: Valuation & covenants
         <ArrowRight className="h-4 w-4" aria-hidden="true" />
       </Button>
     </>

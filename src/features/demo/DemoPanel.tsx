@@ -155,6 +155,18 @@ export function DemoPanel() {
           status: 'COMPLIED' as const,
           remarks: 'Verified during management discussion.',
         })),
+        ...(context.property && {
+          valuation: {
+            valuer: 'Knight Frank Malaysia Sdn. Bhd.',
+            inspectionDate: new Date().toISOString().slice(0, 10),
+            marketValue: Math.round((context.property.purchasePrice * 1.033) / 10000) * 10000,
+            forcedSaleValue: Math.round((context.property.purchasePrice * 0.83) / 10000) * 10000,
+            condition: 'GOOD' as const,
+            occupancy: 'VACANT' as const,
+            titleVerified: true,
+            remarks: 'Semi-detached factory in an established industrial park with good road access; no visible defects. Comparable sales RM 175–195 psf.',
+          },
+        }),
         observations:
           'Premises are clean, well-maintained, and operating at ~80% capacity with clear company signage.',
         recommendation: {

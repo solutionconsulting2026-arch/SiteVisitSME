@@ -6,6 +6,7 @@ import { Button } from '../../components/Button';
 import { inputBaseClass } from '../../components/Field';
 import { SegmentedControl } from '../../components/SegmentedControl';
 import { StickyBar } from '../../components/StickyBar';
+import { ValuationCard } from './ValuationCard';
 
 export function QueriesList() {
   const navigate = useNavigate();
@@ -33,9 +34,15 @@ export function QueriesList() {
     <AppShell stickyBar={<StickyBar>{nav}</StickyBar>}>
       <div className="space-y-5">
         <div>
-          <h1 className="text-22 font-semibold text-ink">4. Covenants</h1>
-          <p className="text-14 text-muted mt-0.5">Confirm whether the existing covenants are complied with.</p>
+          <h1 className="text-22 font-semibold text-ink">{context.property ? '4. Valuation & covenants' : '4. Covenants'}</h1>
+          <p className="text-14 text-muted mt-0.5">
+            {context.property
+              ? 'Value the premises being financed and confirm the existing covenants.'
+              : 'Confirm whether the existing covenants are complied with.'}
+          </p>
         </div>
+
+        {context.property && <ValuationCard property={context.property} />}
 
         {covenants.length === 0 ? (
           <div className="rounded-card border border-line bg-surface p-5 text-14 text-muted">
