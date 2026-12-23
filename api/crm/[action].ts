@@ -262,27 +262,64 @@ async function handleLead(request: Request) {
 
       const token = await login();
       const fields = mapFields(body.fields);
-      const build = (extra: Record<string, string | number>) => [
+      const target = SV_STATUS_CODE();
+      // Sending ProcessID makes the CRM advance the lead one stage along its process
+      // (e.g. New Lead -> Pending Consent) and ignore StatusCode. Set the status directly
+      // without ProcessID first; fall back to the process-driven update only if the CRM refuses.
+      const build = (extra: Record<string, string | number>, withProcess: boolean) => [
         {
           ItemId: leadId,
           ItemType: 'Lead',
           ProcessMode: 'Update',
           OutputFieldList: ['LeadId', 'StatusCode'],
-          ObjectData: { LayoutID: LAYOUT_ID(), ProcessID: PROCESS_ID(), ...extra, StatusCode: SV_STATUS_CODE() },
+          ObjectData: withProcess
+            ? { LayoutID: LAYOUT_ID(), ProcessID: PROCESS_ID(), ...extra, StatusCode: target }
+            : { LayoutID: LAYOUT_ID(), ...extra, StatusCode: target },
         },
       ];
-      let result: SaveObjectResult;
-      let fieldsError: string | undefined;
-      try {
-        result = await saveObject(token, build(fields));
-      } catch (err) {
-        // A rejected field must not block the status move: save once more without the fields.
-        if (!Object.keys(fields).length || !(err instanceof CrmError) || err.status !== 422) throw err;
-        fieldsError = err.message;
-        console.warn('[crm] fields rejected, updating status without them:', fieldsError);
-        result = await saveObject(token, build({}));
+      const hasFields = Object.keys(fields).length > 0;
+      const attempts: Array<{ extra: Record<string, string | number>; withProcess: boolean }> = [
+        { extra: fields, withProcess: false },
+        ...(hasFields ? [{ extra: {}, withProcess: false }] : []),
+        { extra: fields, withProcess: true },
+        ...(hasFields ? [{ extra: {}, withProcess: true }] : []),
+      ];
+      let result: SaveObjectResult | undefined;
+      let used = attempts[0];
+      let lastError: unknown;
+      for (const attempt of attempts) {
+        try {
+          result = await saveObject(token, build(attempt.extra, attempt.withProcess));
+          used = attempt;
+          break;
+        } catch (err) {
+          // Only a CRM refusal (422) is worth another shape; network or login errors are not.
+          if (!(err instanceof CrmError) || err.status !== 422) throw err;
+          lastError = err;
+          console.warn('[crm] update refused, trying next shape:', err.message);
+        }
       }
-      return json({ ok: true, leadId, statusCode: SV_STATUS_CODE(), fieldsSaved: !fieldsError, fieldsError, fields: Object.keys(fields), message: result.Message, result: result.Result });
+      if (!result) throw lastError;
+      const reached = String(
+        (result.Result as Record<string, unknown> | undefined)?.StatusCode ??
+          (result.Result as Record<string, unknown> | undefined)?.statusCode ??
+          '',
+      );
+      if (reached && reached.toLowerCase() !== target.toLowerCase()) {
+        console.warn(`[crm] lead ${leadId} reached status "${reached}", expected "${target}"`);
+      }
+      return json({
+        ok: true,
+        leadId,
+        statusCode: target,
+        statusReached: reached || undefined,
+        statusMatched: !reached || reached.toLowerCase() === target.toLowerCase(),
+        viaProcess: used.withProcess,
+        fieldsSaved: hasFields ? Object.keys(used.extra).length > 0 : true,
+        fields: Object.keys(fields),
+        message: result.Message,
+        result: result.Result,
+      });
     }
 
     return json({ ok: false, message: 'action must be "update"' }, 400);

@@ -1,9 +1,10 @@
-import type { PropertyInfo, PropertyValuation } from '../types/sv';
+import type { PropertyInfo, PropertyValuation, ValuationReport } from '../types/sv';
 
 /** Maximum margin of financing on business premises. */
 export const MAX_LTV_PCT = 90;
 
 export const PANEL_VALUERS = [
+  'ABC Valuers & Associates Sdn. Bhd.',
   'Henry Butcher Malaysia Sdn. Bhd.',
   'Knight Frank Malaysia Sdn. Bhd.',
   'Rahim & Co International Sdn. Bhd.',
@@ -24,6 +25,21 @@ export function emptyValuation(): PropertyValuation {
   };
 }
 
+/** The valuer's report as a valuation entry: what the RM approves, or starts from when changing it. */
+export function valuationFromReport(r: ValuationReport, source: 'REPORT' | 'CHANGED' = 'REPORT'): PropertyValuation {
+  return {
+    valuer: r.valuer,
+    inspectionDate: r.inspectionDate,
+    marketValue: r.marketValue,
+    forcedSaleValue: r.forcedSaleValue,
+    condition: r.condition,
+    occupancy: r.occupancy,
+    titleVerified: true,
+    remarks: r.remarks,
+    source,
+  };
+}
+
 /** LTV on the lower of purchase price and market value, one decimal. */
 export function valuationLtv(amount: number, property: PropertyInfo, v?: PropertyValuation) {
   const base = Math.min(property.purchasePrice || Infinity, v?.marketValue || Infinity);
@@ -31,7 +47,8 @@ export function valuationLtv(amount: number, property: PropertyInfo, v?: Propert
 }
 
 /** Missing or inconsistent valuation entries, as messages. */
-export function valuationErrors(v?: PropertyValuation): string[] {
+export function valuationErrors(v?: PropertyValuation, report?: ValuationReport): string[] {
+  if (!v && report) return ['Approve the valuation report or change its values'];
   const out: string[] = [];
   if (!v?.valuer) out.push('Select the panel valuer');
   if (!v?.marketValue) out.push('Enter the market value');

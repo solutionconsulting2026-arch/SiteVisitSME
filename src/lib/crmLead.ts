@@ -23,6 +23,8 @@ export interface CrmSyncState {
   /** DMS file IDs by field key (photo_EXTERIOR_1, report, ...), kept for a retried update. */
   fileIds?: Record<string, number | string>;
   statusUpdated: boolean;
+  /** Status the CRM reports the lead reached after the update. */
+  statusReached?: string;
   lastError?: string;
   updatedAt?: string;
 }
@@ -131,6 +133,7 @@ async function updateLeadStatus(leadId: string, fields: Record<string, string | 
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.ok) throw crmFailure(res.status, data.message || `CRM status update HTTP ${res.status}`);
+  return data as { statusCode?: string; statusReached?: string; statusMatched?: boolean };
 }
 
 const CATEGORY_LABEL = (c: string) =>
@@ -207,9 +210,10 @@ export async function syncSiteVisitToCrm(
       onProgress?.(++done, total);
     }
     if (!state.statusUpdated) {
-      await updateLeadStatus(leadId, { ...fields, ...state.fileIds });
+      const res = await updateLeadStatus(leadId, { ...fields, ...state.fileIds });
       state.statusUpdated = true;
-      console.log('[crm] lead', leadId, 'set to Site Visit Completed');
+      state.statusReached = res.statusReached || res.statusCode || 'Site Visit Completed';
+      console.log('[crm] lead', leadId, 'status now', state.statusReached);
     }
     state.lastError = undefined;
     saveSync(state);

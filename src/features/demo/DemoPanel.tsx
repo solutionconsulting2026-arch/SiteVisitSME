@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { valuationFromReport } from '../../lib/valuation';
 import { useNavigate } from 'react-router-dom';
 import { SlidersHorizontal, Sparkles, WifiOff } from 'lucide-react';
 import { getSvDb } from '../../mocks/db';
@@ -156,7 +157,7 @@ export function DemoPanel() {
           remarks: 'Verified during management discussion.',
         })),
         ...(context.property && {
-          valuation: {
+          valuation: context.property.valuationReport ? valuationFromReport(context.property.valuationReport) : {
             valuer: 'Knight Frank Malaysia Sdn. Bhd.',
             inspectionDate: new Date().toISOString().slice(0, 10),
             marketValue: Math.round((context.property.purchasePrice * 1.033) / 10000) * 10000,
