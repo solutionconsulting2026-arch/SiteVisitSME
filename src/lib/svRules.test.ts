@@ -125,3 +125,13 @@ describe('svRules & geo', () => {
     expect(errors.some((e) => e.fieldPath === 'natureOfBusiness')).toBe(false);
   });
 });
+
+import { valuationErrors, valuationFromReport } from './valuation';
+
+describe('valuation report', () => {
+  it('asks the RM to approve or change the report, and an approved report is complete', () => {
+    const report = CONTEXT_FIXTURES['APP-2026-01801'].property!.valuationReport!;
+    expect(valuationErrors(undefined, report)).toEqual(['Approve the valuation report or change its values']);
+    expect(valuationErrors(valuationFromReport(report), report)).toEqual([]);
+  });
+});

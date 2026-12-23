@@ -284,7 +284,7 @@ export function validateSection(
   if (sectionId === 'queries') {
     // Property financing: the valuation must be complete.
     if (context.property) {
-      valuationErrors(data.valuation).forEach((message, idx) =>
+      valuationErrors(data.valuation, context.property.valuationReport).forEach((message, idx) =>
         errors.push({ sectionId: 'queries', fieldPath: `valuation.${idx}`, message })
       );
     }

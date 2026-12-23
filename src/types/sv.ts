@@ -287,6 +287,23 @@ export interface PropertyInfo {
   titleType: string;
   tenure: 'Freehold' | 'Leasehold';
   builtUpSqft?: number;
+  /** Panel valuer's report already received for this property, shown for the RM to approve or change. */
+  valuationReport?: ValuationReport;
+}
+
+export interface ValuationReport {
+  ref: string;
+  valuer: string;
+  reportDate: string;
+  inspectionDate: string;
+  marketValue: number;
+  forcedSaleValue: number;
+  insuranceValue?: number;
+  condition: 'GOOD' | 'FAIR' | 'POOR';
+  occupancy: 'OWNER_OCCUPIED' | 'TENANTED' | 'VACANT';
+  titleNo: string;
+  encumbrances: string;
+  remarks: string;
 }
 
 export interface PropertyValuation {
@@ -298,4 +315,6 @@ export interface PropertyValuation {
   occupancy: '' | 'OWNER_OCCUPIED' | 'TENANTED' | 'VACANT';
   titleVerified: boolean;
   remarks: string;
+  /** REPORT = the valuer's report approved as is; CHANGED = the RM edited its values. */
+  source?: 'REPORT' | 'CHANGED';
 }

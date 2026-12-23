@@ -60,7 +60,7 @@ export function Review() {
                 CRM lead <strong>#{crmSync.leadId}</strong>:{' '}
                 {crmSync.uploaded.includes('report') ? 'Site Visit Report (PDF) and ' : ''}
                 {crmSync.uploaded.filter((k) => k.startsWith('photo:')).length} photo(s) uploaded;
-                status moved to the next stage
+                status set to <strong>{crmSync.statusReached || 'Site Visit Completed'}</strong>
               </p>
             ) : (
               <p className="text-14 text-muted">
