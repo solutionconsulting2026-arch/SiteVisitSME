@@ -3,7 +3,7 @@
  *
  * The application sends the RM a link such as https://<host>/?leadid=8990 after CDE approval.
  * On submit, every visit photo (and the PDF report) is uploaded to that lead's documents (DMS),
- * then one saveObject Update sets StatusCode "Site Visit Completed" and writes the forced labour answers (flq_1..flq_10 -> Lea_ex11_9..18),
+ * then one saveObject Update sets StatusCode 101853 (Site Visit Completed) and writes the forced labour answers (flq_1..flq_10 -> Lea_ex11_9..18),
  * the DMS file IDs (photo_<CATEGORY>_<n>, report).
  * The server function (api/crm/[action].ts) logs in to CRMNEXT before every call.
  */

@@ -4,7 +4,7 @@
  * Every call logs in first (POST {root}/oauth2/token) for a fresh access token, then:
  *   POST /api/crm/lead      { "action": "update", "leadId": "8990", "fields": { "flq_1": "Yes", ... } }
  *        -> saveObject Update: writes the mapped fields (FIELD_MAP) and sets
- *           StatusCode = "Site Visit Completed".
+ *           StatusCode = 101853 (Site Visit Completed).
  *   POST /api/crm/document  multipart: leadId, file
  *        -> POST {root}/api/v1/document/{objectType}/{leadId} (relatedobjectid, relatedobjecttype, file)
  *   GET  /api/crm/health    login only, writes nothing.
@@ -29,8 +29,18 @@ const LAYOUT_ID = () => Number(env('CRMNEXT_LAYOUT_ID', '103047'));
 const PROCESS_ID = () => Number(env('CRMNEXT_PROCESS_ID', '10000974'));
 
 const TIMEOUT_MS = 20000;
-/** Lead status written when the site visit is submitted (override with CRMNEXT_SV_STATUS_CODE). */
-const SV_STATUS_CODE = () => process.env.CRMNEXT_SV_STATUS_CODE || 'Site Visit Completed';
+/**
+ * Lead status written when the site visit is submitted: the CRM status ID of "Site Visit Completed"
+ * (override with CRMNEXT_SV_STATUS_CODE). The CRM reports statuses as "<id>,<name>,<flag>".
+ */
+const SV_STATUS_CODE = () => process.env.CRMNEXT_SV_STATUS_CODE || '101853';
+/** Numeric IDs are sent as numbers, as the CRM stores them. */
+const statusValue = (code: string): string | number => (/^\d+$/.test(code) ? Number(code) : code);
+/** "101853,Site Visit Completed,0" -> id "101853", name "Site Visit Completed". */
+const parseStatus = (raw: string) => {
+  const [id = '', name = ''] = raw.split(',').map((x) => x.trim());
+  return /^\d+$/.test(id) ? { id, name: name || id } : { id: raw, name: raw };
+};
 
 /**
  * Site visit values -> CRM lead fields. Keys the CRM has no field for yet are left out.
@@ -273,8 +283,8 @@ async function handleLead(request: Request) {
           ProcessMode: 'Update',
           OutputFieldList: ['LeadId', 'StatusCode'],
           ObjectData: withProcess
-            ? { LayoutID: LAYOUT_ID(), ProcessID: PROCESS_ID(), ...extra, StatusCode: target }
-            : { LayoutID: LAYOUT_ID(), ...extra, StatusCode: target },
+            ? { LayoutID: LAYOUT_ID(), ProcessID: PROCESS_ID(), ...extra, StatusCode: statusValue(target) }
+            : { LayoutID: LAYOUT_ID(), ...extra, StatusCode: statusValue(target) },
         },
       ];
       const hasFields = Object.keys(fields).length > 0;
@@ -305,15 +315,18 @@ async function handleLead(request: Request) {
           (result.Result as Record<string, unknown> | undefined)?.statusCode ??
           '',
       );
-      if (reached && reached.toLowerCase() !== target.toLowerCase()) {
+      const reachedStatus = reached ? parseStatus(reached) : undefined;
+      const matched = !reachedStatus || reachedStatus.id.toLowerCase() === target.toLowerCase() || reachedStatus.name.toLowerCase() === target.toLowerCase();
+      if (!matched) {
         console.warn(`[crm] lead ${leadId} reached status "${reached}", expected "${target}"`);
       }
       return json({
         ok: true,
         leadId,
         statusCode: target,
-        statusReached: reached || undefined,
-        statusMatched: !reached || reached.toLowerCase() === target.toLowerCase(),
+        statusReached: reachedStatus?.name,
+        statusReachedId: reachedStatus?.id,
+        statusMatched: matched,
         viaProcess: used.withProcess,
         fieldsSaved: hasFields ? Object.keys(used.extra).length > 0 : true,
         fields: Object.keys(fields),
